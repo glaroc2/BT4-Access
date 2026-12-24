@@ -321,6 +321,13 @@ def bundle_sdl_dependencies(dll, out, lic, prefix):
             "MSYS2 build recipe: https://github.com/msys2/MINGW-packages/tree/master/mingw-w64-libiconv\n")
 
 def take_windows_runtime(out):
+    if os.environ.get("BT3_LOCAL_BUILD") == "1":  # a build for this computer only, not to be handed on: the voice libraries
+        # of this repository, without the GitHub sign-in helper and the libraries' source kit a release carries
+        voice = ROOT / "port/voice-runtime"
+        for f in voice.glob("*.dll"):
+            shutil.copy2(f, out / f.name)
+        shutil.copytree(voice / "licenses", out / "licenses", dirs_exist_ok=True)
+        return
     source = ROOT / "port/build/windows-runtime"
     manifest = source / "manifest.json"
     if not manifest.exists():

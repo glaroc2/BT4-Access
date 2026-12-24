@@ -36,6 +36,7 @@ void UiA11y_Frame(int windowOpen, int sayClosed); /* each frame, before the wind
 void UiA11y_End(void);                            /* after them: says what the focus is on, or what changed of it */
 void UiA11y_Radio(int selected);                  /* after ImGui::RadioButton: whether it is the one chosen */
 void UiA11y_Field(const char *name, const char *text); /* after ImGui::InputText: its name (when its label is hidden) and text */
+void UiA11y_Name(const char *name);              /* after any other item whose label is hidden: its name */
 void UiA11y_QueueNext(void);                      /* the next item said waits for what is being said (a page that came up) */
 
 /* gs_draw.c */

@@ -23,6 +23,8 @@
 #include "imgui_impl_opengl3_loader.h" // glViewport, glClear for the OpenGL window (set up by ImGui_ImplOpenGL3_Init)
 #include "native.h"
 #include "progress.h"
+void SetupA11y_Language(int *lang); // (setup_a11y.cpp)
+void SetupA11y_TestKeys(void);
 #include "ui.h" // UiA11y_*: the focused control said to the screen reader (port/src/gs/ui_a11y.cpp)
 
 #define GAME "BT4decomp" /* the program this sets up: GAME, GAME.dat; this program is GAME-setup */
@@ -581,7 +583,7 @@ static void page_pick() {
     const auto *filters=isoFilters[sUiLanguage];
     // Reserve the footer so long translations and selected file paths can scroll
     // without overlapping the installation buttons.
-    ImGui::BeginChild("installation-options",ImVec2(0,-58),ImGuiChildFlags_None);
+    ImGui::BeginChild("installation-options",ImVec2(0,-58),ImGuiChildFlags_NavFlattened); // BT3 a11y: the keyboard goes on to Close and Install
     const ImVec2 header=ImGui::GetCursorPos();
     const float headerWidth=ImGui::GetContentRegionAvail().x;
     heading("DRAGON BALL Z BT4",L("Instalación","Installation","Instalação"));
@@ -591,6 +593,7 @@ static void page_pick() {
     ImGui::SetCursorPosX(header.x+headerWidth-230);
     ImGui::SetNextItemWidth(230);
     ImGui::Combo("##interface-language",&sUiLanguage,"Español\0English\0Português (Brasil)\0");
+    UiA11y_Name(L("Idioma del instalador","Installer language","Idioma do instalador"));
     ImGui::SetCursorPos(ImVec2(header.x,std::max(headerEnd,ImGui::GetCursorPosY())));
     ImGui::PushFont(NULL,22);
     ImGui::TextUnformatted(L("Elegí el idioma del juego","Choose the game language","Escolha o idioma do jogo"));
@@ -602,10 +605,13 @@ static void page_pick() {
     const bool englishSelected=!sInstallPtbrPack&&sInstallMask==2;
     const bool bothSelected=!sInstallPtbrPack&&sInstallMask==3;
     const bool portugueseSelected=sInstallPtbrPack;
+    static bool sFirst=true; // BT3 a11y: the keyboard starts on the chosen language, not on Close
+    if(sFirst&&spanishSelected){ImGui::SetKeyboardFocusHere();sFirst=false;}
     if(language_choice("spanish",L("Español","Spanish","Espanhol"),L("Textos y voces en español.","Spanish text and audio.","Textos e vozes em espanhol."),spanishSelected,cardWidth)){
         sInstallMask=1;sInstallPtbrPack=false;
     }
     ImGui::SameLine();
+    if(sFirst&&englishSelected){ImGui::SetKeyboardFocusHere();sFirst=false;}
     if(language_choice("english",L("Inglés","English","Inglês"),L("Textos y voces en inglés.","English text and audio.","Textos e vozes em inglês."),englishSelected,cardWidth)){
         sInstallMask=2;sInstallPtbrPack=false;
     }
@@ -787,6 +793,8 @@ static const char *error_text(){
     if(sError=="PTBR_REQUIRES_ENGLISH")return L("El paquete portugués requiere los datos ingleses de BT4.","The Portuguese pack requires the English BT4 data.","O pacote em português requer os dados de BT4 em inglês.");
     if(sError=="PTBR_ARCHIVE_INVALID")return L("El ZIP de Português (Brasil) está incompleto o no es compatible.","The Português (Brasil) ZIP is incomplete or unsupported.","O ZIP de Português (Brasil) está incompleto ou não é compatível.");
     if(sError=="TEXTURE_PACK_INVALID")return L("La descarga del paquete HD está incompleta o dañada. Volvé a intentarlo.","The HD texture pack download is incomplete or damaged. Try again.","O download do pacote HD está incompleto ou corrompido. Tente novamente.");
+    if(sError.rfind("Unsupported BT4 disc profile",0)==0||sError.rfind("Esta ISO no corresponde al perfil",0)==0||sError.rfind("Los datos de la ISO no coinciden",0)==0||sError.rfind("DBZ4.BIN does not match",0)==0)
+        return L("Esta ISO es otra versión de BT4. Se necesita la Beta 14 Rev2, en español o en inglés, sin modificar.","This ISO is another version of BT4. The game needs Beta 14 Rev2, Spanish or English, unmodified.","Esta ISO é outra versão de BT4. É necessária a Beta 14 Rev2, em espanhol ou inglês, sem modificações.");
     return L("No se pudo completar la instalación. Revisá el archivo ISO, la conexión y el espacio disponible.","Installation could not complete. Check the ISO, your connection and available disk space.","Não foi possível concluir a instalação. Confira a ISO, a conexão e o espaço disponível no disco.");
 }
 static void page_failed() {
@@ -1093,10 +1101,11 @@ int main(int argc, char **argv) {
         info.MSAASamples = SDL_GPU_SAMPLECOUNT_1;
         ImGui_ImplSDLGPU3_Init(&info);
     }
+    SetupA11y_Language(&sUiLanguage); // BT3 a11y: the computer's language first, not always Spanish
     sRoot = find_root();
     if(sRelease&&!sRoot.empty()){
         bool hasSpanish=Native_SpanishInstalled(sRoot),hasEnglish=Native_EnglishInstalled(sRoot);
-        sInstallMask=hasSpanish&&hasEnglish?3:hasEnglish?2:1;
+        sInstallMask=hasSpanish&&hasEnglish?3:hasEnglish?2:hasSpanish||sUiLanguage!=1?1:2;
     }
 #ifdef __APPLE__
     if (sRelease) {
@@ -1196,6 +1205,7 @@ int main(int argc, char **argv) {
             ImGui_ImplSDLGPU3_NewFrame();
         }
         ImGui_ImplSDL3_NewFrame();
+        SetupA11y_TestKeys();
         ImGui::NewFrame();
         build_ui();
         ImGui::Render();

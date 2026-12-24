@@ -252,6 +252,12 @@ extern "C" void UiA11y_Field(const char *name, const char *text) {
     }
 }
 
+extern "C" void UiA11y_Name(const char *name) {
+    if (sOn && sNow.id != 0 && GImGui->LastItemData.ID == sNow.id) {
+        snprintf(sNow.name, sizeof(sNow.name), "%s", name);
+    }
+}
+
 static bool sQueueNext; // UiA11y_QueueNext: the next item said waits for what is being said
 
 extern "C" void UiA11y_QueueNext(void) {
