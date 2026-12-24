@@ -967,6 +967,45 @@ int Port_TitleEventPlay(void *adxt, int asset, int japanese) {
     return 1;
 }
 
+/* 1: the voice file has no sound in it. BT4 leaves a silent clip where a line has no voice (nearly two thousand of
+   the menus' guides): every block of the ADX is empty. For the screen reader, which leaves a voiced line to its voice. */
+static int voice_silent(const char *path) {
+    char own[512];
+    uint8_t buf[18 * 256], head[8];
+    FILE *fp = Port_BankFopen(voice_own_path(path, own, sizeof(own)), "rb");
+    size_t n, i;
+    int k, silent = 1;
+
+    if (fp == NULL) {
+        return 1;
+    }
+    if (fread(head, 1, sizeof(head), fp) != sizeof(head)) {
+        fclose(fp);
+        return 1; /* (an empty file) */
+    }
+    if (head[0] != 0x80 || head[1] != 0 || head[5] != 18 ||
+        fseek(fp, ((long)head[2] << 8 | head[3]) + 4, SEEK_SET) != 0) {
+        fclose(fp);
+        return 0; /* (a mod's mp3 or the like: a voice) */
+    }
+    while (silent && (n = fread(buf, 1, sizeof(buf), fp)) >= 18) {
+        for (i = 0; silent && i + 18 <= n; i += 18) {
+            if (buf[i] & 0x80) {
+                fclose(fp);
+                return 1; /* (the end mark) */
+            }
+            for (k = 2; k < 18; k++) {
+                if (buf[i + k] != 0) {
+                    silent = 0;
+                    break;
+                }
+            }
+        }
+    }
+    fclose(fp);
+    return silent;
+}
+
 void ADXT_StartAfs(void *adxt, int patid, int fid) {
     if (patid == -1 && fid == BT4_TITLE_OST) {
         Port_TitleEventPlay(adxt, fid, 0);
@@ -987,12 +1026,15 @@ void ADXT_StartAfs(void *adxt, int patid, int fid) {
         if (adxt==sPlayers) sSelectorFile=-1;
         found = Port_FilePath(patid, fid, NULL, path, sizeof(path));
         if (found) {
-            extern void PortA11y_StreamStart(const char *path); /* a11y_game.c: a voice with its line shown as text */
+            extern int PortA11y_StreamStart(const char *path);
+            extern void PortA11y_StreamVoice(int silent); /* a11y_game.c: a voice with its line shown as text */
             char soundtrack[1800];
             int alternate=selector ? Port_GameProfileSelectorMusicPath(patid,fid,soundtrack,sizeof soundtrack)
                                    : adxt==sPlayers && Port_GameProfileAnimeMusicPath(patid,fid,soundtrack,sizeof soundtrack);
             start(adxt,alternate ? soundtrack : path);
-            PortA11y_StreamStart(path);
+            if (PortA11y_StreamStart(path)) {
+                PortA11y_StreamVoice(voice_silent(path));
+            }
         }
         if (found || (by_ticks() && Port_NetActive() && disc_blanks(path) != 0)) { /* (a match: counted even when this copy lacks the file) */
             view_start(adxt, path, found);

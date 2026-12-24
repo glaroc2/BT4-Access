@@ -222,7 +222,17 @@ void BtlScript_UpdateView(void) {
         Font_PushStyle();
         Font_SetStyle(window);
         text = BtlScript_GetText(work->textId);
+#ifdef PORT
+        {   /* the screen reader (port/src/a11y_game.c) tells what someone says from a technique's name */
+            extern int gPortScriptTalk;
+
+            gPortScriptTalk = 1;
+            Font_PrintAt(window->unk48, window->unk4C - Font_GetHeight(text), text);
+            gPortScriptTalk = 0;
+        }
+#else
         Font_PrintAt(window->unk48, window->unk4C - Font_GetHeight(text), text);
+#endif
         Font_PopStyle();
         Font_Flush(state);
     }

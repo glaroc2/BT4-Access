@@ -1126,20 +1126,25 @@ static const char *hist_level(int level) {
     return level >= 0 && level < HIST_LEVELS ? tr(kHistLevels[level]) : "";
 }
 
-/* The English names of the sagas and of their episodes (pictures in the game): said when no line of the language's file
-   has the name. Tenkaichi 3's episode lists, in the order of the game (kHistEpisodes). */
+/* BT4's names of the sagas and of their episodes, read off the English disc's pictures (files 464..471 and 460): said
+   when no line of the language's file has the name. The language files have Tenkaichi 3's names: the ones BT4 changed
+   (`changed`: bit 0 the saga, bit n its episode n) are taken from here in every language. */
 static const struct {
     const char *saga;
+    unsigned changed;
     const char *episode[16];
 } kHistNames[HIST_SAGAS] = {
-    {"Saiyan Saga", {"Common Enemy", "Goku's Quiet Rage", "Ultimate Decisive Battle"}},
-    {"Frieza Saga", {"Super Saiyan?!", "Frieza's Ultimate Transformation!", "Defeat Frieza!", "Legendary Super Saiyan"}},
-    {"Android Saga", {"Enraged Android", "Vegeta's Curiosity", "Perfect Body", "Cell Games Begin", "Gohan Explodes!", "Final Battle", "Future Peace"}},
-    {"Majin Buu Saga", {"Destined Battle: Goku vs. Vegeta", "Farewell to the Proud Warrior", "Final Fusion", "Battle for the Universe", "Conclusion"}},
-    {"Special Saga", {"Alone for the Final Battle", "Strongest in the World", "Final Battle For Earth", "Super Saiyan Goku", "Destroy the Makyo Star", "Strongest Vs. Strongest", "Clash of the Ultimate Warriors", "Ultimate Battle! Three Super Saiyans", "Legendary Super Saiyan", "Blaze! Ultimate Burning Battle", "Galactic Crisis", "I Will Protect the Earth!", "Dangerous Duo! The Ultimate Warrior Doesn't Sleep", "Innocent Monster", "Fusion Reborn! Goku and Vegeta", "Dragon Fist Explosion! If Goku Doesn't, Who Will?"}},
-    {"Dragon Ball GT Saga", {"Immortal Monster", "Ultimate Android", "Solar Warrior 6000 Degrees of Power!", "Ultimate Super Gogeta", "A Miracle Saves The Day!"}},
-    {"Dragon Ball Saga", {"Ceiling Vs. Ground", "Battle in Korin Tower", "Goku Strikes Back", "Penguin Village"}},
-    {"What If Saga", {"Dream Match: Goku Vs. Arale", "Affectionate Android", "Galaxy Battle", "Unexpected Help"}},
+    {"Saiyan Saga", 0, {"Common Enemy", "Goku's Quiet Rage", "Ultimate Decisive Battle"}},
+    {"Frieza Saga", 1U << 2, {"Super Saiyan?!", "Frieza's Super Transformation!", "Defeat Frieza!", "Legendary Super Saiyan"}},
+    {"Android Saga", 0, {"Enraged Android", "Vegeta's Curiosity", "Perfect Body", "Cell Games Begin", "Gohan Explodes!", "Final Battle", "Future Peace"}},
+    {"Majin Buu Saga", 1U << 5, {"Destined Battle: Goku vs. Vegeta", "Farewell to the Proud Warrior", "Final Fusion", "Battle for the Universe", "Buu's Reincarnation"}},
+    {"Dragon Ball Super Saga", ~0U, {"Battle of Gods", "Broly", "Resurrection F", "Universe 6's Strongest Warrior",
+        "A Dark New Enemy Appears", "Goku vs. Black", "Zero Mortal Plan", "The Supreme Power of an Absolute God",
+        "The Miraculous Power of Unyielding Warriors", "A Wall to Overcome", "The Awakening of a Crazy Warrior",
+        "The Strongest Warrior Approaches", "Goku Awakens", "The Sign of a Comeback", "Surpassing a God", "The Ultimate Survival Battle"}},
+    {"Dragon Ball GT Saga", 1U << 1, {"Immortal God", "Ultimate Android", "Solar Warrior: 6000 Degrees of Power!", "Ultimate Super Gogeta", "A Miracle Saves The Day!"}},
+    {"Dragon Ball Saga", ~1U, {"The Desert Bandit", "Penguin Village", "Battle in Korin Tower", "Goku Strikes Back"}},
+    {"Special Saga", ~0U, {"Alone for the Final Battle", "The Strongest vs. The Strongest", "Resisting against Despair", "Super Hero"}},
 };
 
 /* The name of a saga (episode 0) or of one of its episodes: the line "Saga 3" or "Saga 3, episode 2" as a11y_<code>_own.txt
@@ -1149,6 +1154,10 @@ static const char *story_name(int saga, int episode) {
     static char key[48];
     const char *name;
 
+    if (saga >= 1 && saga <= HIST_SAGAS && episode >= 0 && episode <= kHistEpisodes[saga - 1] &&
+        (kHistNames[saga - 1].changed >> episode & 1)) {
+        return episode == 0 ? kHistNames[saga - 1].saga : kHistNames[saga - 1].episode[episode - 1];
+    }
     if (episode > 0) {
         snprintf(key, sizeof(key), "Saga %d, episode %d", saga, episode);
     } else {
@@ -3781,6 +3790,7 @@ extern A11yShenCfm GAME_PTR gShenCfm;
 static int sOn;                  /* set by the first blank with the speaker on */
 static int sBlank;               /* blanks counted since then */
 static int sVoiceBlank = -1000;  /* the blank the last voice with a shown line started in */
+static int sSilentBlank = -1000; /* ... and the last clip with no sound in it (BT4 has no voice for that line) */
 static int sMenuVoices = 100;    /* bt3_settings.txt a11y_menu_voices, percent */
 static int sFightVoices = 100;   /* bt3_settings.txt a11y_fight_voices, percent (default: a11y_menu_voices) */
 static int sSubtitles = 1;        /* bt3_settings.txt a11y_subtitles: 1 says the lines a voice also says (the guides', the story's) */
@@ -3816,21 +3826,39 @@ void PortA11y_SetSubtitles(int on) {
 }
 static int sFightMusic = 100;    /* bt3_settings.txt a11y_fight_music, percent */
 
-/* gs/snd_adx.c, ADXT_StartAfs: the game started a stream (path: its file). */
-void PortA11y_StreamStart(const char *path) {
+/* gs/snd_adx.c, ADXT_StartAfs: the game started a stream (path: its file). 1: the voice of a line that is also shown,
+   and PortA11y_StreamVoice follows. BT4 has the menus' in pzs4us2, numbered as BT3's, and the fights' in pzs4us3. */
+int PortA11y_StreamStart(const char *path) {
     const char *dir;
     char note[64];
     int id;
 
-    if (!sOn || gPortResim || path == NULL || (dir = strstr(path, "pzs4us2/")) == NULL ||
-        sscanf(dir + 8, "%d.bin", &id) != 1) {
-        return;
+    if (!sOn || gPortResim || path == NULL) {
+        return 0;
+    }
+    if ((dir = strstr(path, "pzs4us3/")) != NULL) {
+        snprintf(note, sizeof(note), "fight voice %.24s", dir + 8);
+        PortA11y_Note(note);
+        return 1;
+    }
+    if ((dir = strstr(path, "pzs4us2/")) == NULL || sscanf(dir + 8, "%d.bin", &id) != 1) {
+        return 0;
     }
     id += 0xD48;
     if (id >= VOICE_SUBTITLED_FIRST && id < VOICE_SUBTITLED_END) {
-        sVoiceBlank = sBlank;
         snprintf(note, sizeof(note), "voice %#x", id);
         PortA11y_Note(note);
+        return 1;
+    }
+    return 0;
+}
+
+void PortA11y_StreamVoice(int silent) {
+    if (silent) {
+        sSilentBlank = sBlank;
+        PortA11y_Note("(that clip is silent: its line is read)");
+    } else {
+        sVoiceBlank = sBlank;
     }
 }
 
@@ -3981,6 +4009,9 @@ static void msg_window(void) {
         PortA11y_Note("message window in the character reference: not said (the page's menu and the voice sample draw the last comment's line again)");
     } else if (subtitle(first) && !subtitle_read(in_battle())) {
         PortA11y_Note("message window: a voice says it");
+    } else if (!sMenuGuides && !in_battle() && gPortShen == NULL && sSilentBlank >= first - SUBTITLE_BEFORE &&
+               (gProgress == NULL || gProgress->mode != MODE_EPISODES)) { /* (what a saga's fight is about is always read) */
+        PortA11y_Note("message window: a guide's line, turned off");
     } else if (PortTbo_BoxQuiet()) {
         PortA11y_Note("message window: said elsewhere (online: the rival found, the match's banner)");
     } else if (PortA11y_Utf8(text, sizeof(text), (const uint16_t *)shown) > 0) {
@@ -6402,7 +6433,9 @@ typedef struct {
     int first, last;   /* blanks it was first and last drawn in */
     int order;         /* when it was first drawn, among the others */
     int done;          /* said, or left to another reader */
+    int talk;          /* a story fight's dialogue (btl_script.c) */
 } A11yShown;
+int gPortScriptTalk; /* src/battle/btl_script.c: 1 while it draws a line someone says in a story fight */
 static A11yShown sShown[TEXT_SLOTS];
 static int sShownOrder;
 
@@ -6456,6 +6489,7 @@ void PortA11y_FontText(int kind, int arg, int flags) {
     old->str = (uint32_t)arg;
     old->len = len;
     old->oneLine = flags & 1;
+    old->talk = gPortScriptTalk;
     old->first = old->last = sBlank;
     old->order = sShownOrder++;
     old->done = 0;
@@ -6494,7 +6528,11 @@ static void shown_text(void) {
             continue;
         }
         e->done = 1;
-        if (subtitle(e->first)) {
+        if (e->talk && !subtitle(e->first)) {
+            spoken = 1; /* (someone talks and there is no voice for it) */
+        } else if (gProgress != NULL && gProgress->mode == MODE_EPISODES) {
+            /* What a saga's fight is about: always read. The clip played with it is not that text's voice in BT4. */
+        } else if (subtitle(e->first) && (e->talk || !in_battle())) { /* (a technique's name can show while someone talks) */
             if (!subtitle_read(in_battle())) {
                 PortA11y_Note("text: a voice says it");
                 continue;
