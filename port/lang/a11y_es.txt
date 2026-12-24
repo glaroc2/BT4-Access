@@ -3788,3 +3788,41 @@ a149cc866a78b824	%s mantenido
 ea0eb3feafa5c507	Leer los subtítulos del juego
 # The screen reader says the lines the game shows while a voice speaks them: in the menus, the story and the fights.\nOff: they are left to the voice. Text that no voice speaks is still read.
 692ee47d6d06f5b2	El lector de pantalla dice las líneas que el juego muestra mientras una voz las habla: en los menús, la historia y los combates. Desactivado: se dejan a la voz. El texto que ninguna voz habla se sigue leyendo.
+
+# BT4's main menu
+# Time Nest
+a5d372857680515e	Nido del Tiempo
+# Time Nest|main menu
+37e4f929be0532d2	Nido del Tiempo
+# Duel Mode
+53910943cecf26de	Duelo
+# Duel Mode|main menu
+41982d8e9cdb1452	Duelo
+# Tag Team
+7f639b31b7393458	Combate por equipos
+# Tag Team|main menu
+a256b2b045711a4c	Combate por equipos
+# Baba's Palace
+ffa8e4474f68ba25	Palacio de Baba
+# Baba's Palace|main menu
+a6e1f4db81c64001	Palacio de Baba
+# Zuno's Temple
+07ecbcf48c4d76a2	Templo de Zuno
+# Zuno's Temple|main menu
+889940b3336f4cbe	Templo de Zuno
+# Dragon Balls
+2394aee30cb86f48	Esferas del Dragón
+# Dragon Balls|main menu
+3e1b7568894e3e3c	Esferas del Dragón
+# Dragon History|main menu
+1d1c5aafc87ad6a6	Dragon History
+# Dragon World Tour|main menu
+8c56e17b583fe5f8	Gira Mundial
+# Evolution Z|main menu
+85d9a1c27dc7a774	Evolución Z
+# Options|main menu
+b3cfc4183d410d81	Opciones
+# Z Warriors
+6279dcc173109f40	Guerreros Z
+# Z Warriors|main menu
+929ae04c950e7b14	Guerreros Z

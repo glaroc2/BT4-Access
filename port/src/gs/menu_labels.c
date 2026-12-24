@@ -2478,3 +2478,42 @@ int MenuLabels_ArtSwap(unsigned char *rgba, int w, int h) {
     pthread_mutex_unlock(&sArtLock);
     return done;
 }
+
+/* The fighters' names and forms as the team select has them (archive 1, file 450, section 2, parts 30 and 31: tables of
+ * UTF-16 lines), for the screen reader. `cap`: the bytes of each buffer; 0: not there. */
+int Bt4_NameText(void *names, void *forms, int cap) {
+    extern const char *Port_GameProfileRoot(void);
+    char path[1800];
+    MlCtx *c = calloc(1, sizeof(*c));
+    MlBuf all, packed, pack, part[2];
+    FILE *f;
+    long n;
+    int ok = 0;
+
+    if (c == NULL) {
+        return 0;
+    }
+    snprintf(path, sizeof(path), "%s/pzs4us1/00450.bin", Port_GameProfileRoot());
+    if ((f = Port_BankFopen(path, "rb")) != NULL) {
+        if (fseek(f, 0, SEEK_END) == 0 && (n = ftell(f)) > 0 && n < 64 * 1024 * 1024 && fseek(f, 0, SEEK_SET) == 0) {
+            unsigned char *d = ml_alloc(c, (size_t)n);
+            if (d != NULL && fread(d, 1, (size_t)n, f) == (size_t)n) {
+                all = (MlBuf){d, (size_t)n};
+                ok = ml_section(c, all, 2, &packed) && ml_unpack(c, packed, &pack) && ml_section(c, pack, 30, &part[0]) &&
+                     ml_section(c, pack, 31, &part[1]);
+            }
+        }
+        fclose(f);
+    }
+    if (ok) {
+        memset(names, 0, (size_t)cap);
+        memset(forms, 0, (size_t)cap);
+        memcpy(names, part[0].p, part[0].n < (size_t)cap ? part[0].n : (size_t)cap);
+        memcpy(forms, part[1].p, part[1].n < (size_t)cap ? part[1].n : (size_t)cap);
+    } else {
+        fprintf(stderr, "bt4 a11y: the fighters' names were not found in %s\n", path);
+    }
+    ml_free(c);
+    free(c);
+    return ok;
+}

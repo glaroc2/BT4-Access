@@ -73,6 +73,78 @@ static inline const char *Bt4_StageLabel(int id){
     default: return 0;
     }
 }
+/* The same ids as the English disc's name pictures write them (pzs4us1/00448.bin, section 2, part 6). */
+static inline const char *Bt4_StageLabelEn(int id){
+    switch(id){
+    case 0: return "Wasteland - Evening";
+    case 1: return "Rocky Area - Noon";
+    case 2: return "Planet Namek";
+    case 3: return "Tournament of Power - Final";
+    case 4: return "World Tournament - Noon";
+    case 5: return "Kami's Lookout - Noon";
+    case 6: return "Cell Game Arena - Ruins";
+    case 7: return "Supreme Kai's World";
+    case 8: return "Hyperbolic Time Chamber";
+    case 9: return "City Ruins - Noon";
+    case 10: return "Mountain Road - Noon";
+    case 11: return "Archipelago - Evening";
+    case 12: return "Kame House - Noon";
+    case 13: return "Glacier";
+    case 14: return "Ice Continent";
+    case 15: return "Dying Planet";
+    case 16: return "Outer Space - Earth";
+    case 17: return "Tournament of Power - Climax";
+    case 18: return "Hell";
+    case 19: return "Desert - Noon";
+    case 20: return "King's Castle";
+    case 21: return "Penguin Village - Noon";
+    case 22: return "Mount Paozu";
+    case 23: return "Plains - Noon";
+    case 24: return "South City";
+    case 25: return "Baba's Palace - Night";
+    case 26: return "Rocky Area - Night";
+    case 27: return "World Tournament - Evening";
+    case 28: return "Cell Games Arena - Noon";
+    case 29: return "City Ruins - Evening";
+    case 30: return "City Ruins - Future";
+    case 31: return "Tournament of Power";
+    case 32: return "Champa's Ring";
+    case 33: return "Islands";
+    case 34: return "Planet - Evening";
+    case 35: return "Random";
+    case 39: return "Otherworld Tournament";
+    case 40: return "Kami's Lookout - Night";
+    case 41: return "Cell Games Arena - Evening";
+    case 42: return "Beerus' Planet";
+    case 44: return "West City";
+    case 45: return "Mountain Road - Night";
+    case 46: return "Archipelago - Noon";
+    case 47: return "Kame House - Night";
+    case 48: return "Planet - Night";
+    case 50: return "Ruined Earth";
+    case 51: return "Outer Space - Planet Vegeta";
+    case 52: return "Penguin Village - Night";
+    case 56: return "Muscle Tower";
+    case 57: return "Planet Tuffle";
+    case 58: return "Plains - Night";
+    case 59: return "Wasteland - Night";
+    case 60: return "Rocky Area - Evening";
+    case 61: return "Baba's Palace - Noon";
+    case 65: return "City Ruins - Night";
+    case 66: return "Desert - Evening";
+    case 67: return "Desert - Night";
+    case 68: return "Mountain Road - Evening";
+    case 70: return "Wasteland - Noon";
+    case 72: return "Agonizing Planet Namek";
+    case 73: return "Dying Planet Namek";
+    case 75: return "Red Ribbon Base Yard - Noon";
+    case 76: return "Red Ribbon Base - Ruins";
+    case 78: return "North City - Ruins";
+    case 79: return "Red Ribbon Base Yard - Storm";
+    case 80: return "Open Field";
+    default: return 0;
+    }
+}
 static inline const char *Bt4_TrackLabel(int id){
     switch(id){
     case 0: return "CHA-LA HEAD-CHA-LA";

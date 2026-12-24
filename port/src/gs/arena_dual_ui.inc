@@ -2,6 +2,7 @@
 // mirroring. Both grids still read from left to right.
 #include "../../include/bt4_damage.h"
 #include "../../include/bt4_catalog.h"
+extern "C" int Port_GameProfileEnglish(void);
 extern "C" {
 #include "../../include/plat_songs.h"
 #include "../../include/plat_stages.h"
@@ -64,7 +65,7 @@ static void arenaDrawPair(const ArenaPairFrame &pair){
         };
         auto stage=[&](int id)->const char*{
             if(id==35)return tr("Aleatorio","Random","Aleatório");
-            if(auto s=Bt4_StageLabel(id))return s;
+            if(auto s=Port_GameProfileEnglish()?Bt4_StageLabelEn(id):Bt4_StageLabel(id))return s;
             if(id>=99 && id<99+PortStages_Count())return PortStages_Name(id-99);
             return tr("Bloqueado","Locked","Bloqueado");
         };

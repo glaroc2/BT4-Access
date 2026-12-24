@@ -110,11 +110,11 @@ typedef struct {
     int cursor;                  /* 0x10C: row 0..3 */
     int timer;                   /* 0x110 */
     int unk114;
-    int items[12];               /* 0x118: item ids in list order (MAINMENU_ITEM_MAX: Tenkaichi Budokai Online too) */
-    int itemCount;               /* 0x148 */
-    int top;                     /* 0x14C: list index of the plate above the first row (a ring) */
+    int items[13];               /* 0x118: item ids in list order (MAINMENU_ITEM_MAX: Online and Z Warriors too) */
+    int itemCount;               /* 0x14C */
+    int top;                     /* 0x150: list index of the plate above the first row (a ring) */
 } A11yMainMenu;
-LAYOUT_ASSERT(offsetof(A11yMainMenu, top) == 0x14C, "MainMenu");
+LAYOUT_ASSERT(offsetof(A11yMainMenu, top) == 0x150, "MainMenu");
 extern A11yMainMenu GAME_PTR gMainMenu;
 #define MAINMENU_CHOSEN 1
 #define MAINMENU_LEAVING 2
@@ -402,9 +402,9 @@ extern A11ySave GAME_PTR gSaveData;
 /* Labels the game draws as pictures (the plates of pzs3us1/00449.bin and the title's). All the labels of this file
    are in English and said through tr(): the other languages are in a11y_<code>.txt (gs/a11y.c; Spanish in
    port/lang/a11y_es.txt, which has every label here and must get the new ones). */
-static const char *const kMainMenuItems[11] = { /* by item id: src/menu/menu_a.c, MainMenu_Init */
-    "Dragon History", "Ultimate Battle", "Dragon World Tour", "Duel", "Dragon Net Battle", "Evolution Z",
-    "Ultimate Training", "Data Center", "Character Reference", "Options", "Shenron",
+static const char *const kMainMenuItems[13] = { /* by item id: src/menu/menu_a.c, MainMenu_Init; as BT4's plates say them */
+    "Dragon History", "Time Nest", "Dragon World Tour", "Duel Mode", "Tag Team", "Evolution Z",
+    "Ultimate Training", "Baba's Palace", "Zuno's Temple", "Options", "Dragon Balls", "Tenkaichi Budokai Online", "Z Warriors",
 };
 static const char *const kTitleItems[2] = {"New Game", "Continue"};
 static const char *const kYesNo[2] = {"Yes", "No"};
@@ -649,6 +649,7 @@ static void title(void) {
 
 /* The main menu: its name when it opens, then the item under the cursor (the guide's line about it is in the
    message window). */
+static void fighter_names(void);
 static void main_menu(void) {
     static int open, item = -1;
     A11yMainMenu GAME_PTR m = gMainMenu;
@@ -659,13 +660,13 @@ static void main_menu(void) {
         item = -1;
         return;
     }
-    if (m->itemCount < 1 || m->itemCount > 12 || m->top < 0 || m->cursor < 0 ||
+    if (m->itemCount < 1 || m->itemCount > 13 || m->top < 0 || m->cursor < 0 ||
         (m->flags & (MAINMENU_CHOSEN | MAINMENU_LEAVING))) {
         return;
     }
     index = (m->top + m->cursor + 1) % m->itemCount;
     cur = m->items[index];
-    if (cur < 0 || cur > 11) {
+    if (cur < 0 || cur > 12) {
         return;
     }
     if (!open) {
@@ -673,7 +674,8 @@ static void main_menu(void) {
         open = 1;
     }
     if (cur != item) {
-        say_item(cur == 11 ? "Tenkaichi Budokai Online" : trc("main menu", kMainMenuItems[cur]), index, m->itemCount, follow());
+        fighter_names(); /* (every name, before a screen without a select asks for one) */
+        say_item(cur == 11 ? kMainMenuItems[cur] : trc("main menu", kMainMenuItems[cur]), index, m->itemCount, follow());
         item = cur;
     }
 }
@@ -1708,6 +1710,22 @@ void Port_CacheFighterNames(void GAME_PTR names,void GAME_PTR forms) {
     name_cache_fill((uint32_t GAME_PTR)names,(uint32_t GAME_PTR)forms);
 }
 
+/* The names without a select: from the disc's file 450 (the team select's: parts 30 and 31), once. */
+static void fighter_names(void) {
+    extern int Bt4_NameText(void *names, void *forms, int cap); /* gs/menu_labels.c */
+    static uint32_t names[0x2000], forms[0x2000];
+    static int done;
+
+    if (done || sNameCacheCount > 0) {
+        return;
+    }
+    done = 1;
+    if (Bt4_NameText(names, forms, (int)sizeof(names))) {
+        name_cache_fill((uint32_t GAME_PTR)names, (uint32_t GAME_PTR)forms);
+    }
+    sNameCacheCount = 0; /* (the count is a select's to give: Port_CachedFighterCount) */
+}
+
 int Port_CachedFighterCount(void) {
     return sNameCacheCount;
 }
@@ -1933,14 +1951,19 @@ static void char_side(A11yCharSel GAME_PTR cs, int i) {
 
 #include "bt4_catalog.h"
 /* A stage's name by id: the disc's, then the ones the port adds (plat_stages.h), then the grid's markers. */
+extern int Port_GameProfileEnglish(void);
+static const char *bt4_stage(int id) { /* in the language of the disc in use */
+    return Port_GameProfileEnglish() ? Bt4_StageLabelEn(id) : Bt4_StageLabel(id);
+}
+
 static const char *stage_name(int id) {
     if (id >= 0 && id <= CHARSEL_STAGE_RANDOM) {
-        return id==CHARSEL_STAGE_RANDOM?tr("Random"):Bt4_StageLabel(id);
+        return id==CHARSEL_STAGE_RANDOM?tr("Random"):bt4_stage(id);
     }
     if (id >= PORT_STAGE_FIRST && id - PORT_STAGE_FIRST < gPortExtraStageCount && id - PORT_STAGE_FIRST < PORT_STAGE_MAX) {
         return gPortStageNames[id - PORT_STAGE_FIRST];
     }
-    if(Bt4_StageLabel(id))return Bt4_StageLabel(id);
+    if(bt4_stage(id))return bt4_stage(id);
     return tr("Locked"); /* STGGRID_ID_LOCKED; the empty cells are not reached */
 }
 

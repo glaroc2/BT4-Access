@@ -138,6 +138,7 @@ void Port_GameProfileInit(void){
     music_prepare();
 }
 int Port_GameProfileEnglish(void){return sEnglish;}
+const char *Port_GameProfileRoot(void){return sRoots[sEnglish];}
 static int anime_path(int partition,int file,char *path,int size,int selector){
     const char *root=sRoots[0];
     unsigned char mark[2];
