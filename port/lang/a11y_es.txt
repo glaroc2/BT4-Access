@@ -3826,3 +3826,191 @@ b3cfc4183d410d81	Opciones
 6279dcc173109f40	Guerreros Z
 # Z Warriors|main menu
 929ae04c950e7b14	Guerreros Z
+# BT4 Online account
+4599801a16c01307	Cuenta de BT4 Online
+# Account name
+831a4c7e89784daf	Nombre de la cuenta
+# Account password
+99ab81932a85a375	Contraseña de la cuenta
+# Online name
+ed330f0daad70efd	Nombre en línea
+# Room chat
+9c5506ddc51be3d0	Chat de la sala
+# Join Room
+160323fb9d40dd5c	Unirse a una sala
+# Room Open
+49880184096fe2ce	Sala abierta
+# space
+436cf28ab247e3e5	espacio
+# dash
+85657e6730abe435	guion
+# underscore
+1ed4a6a9ba44775d	guion bajo
+# dot
+caaf2818f47458a0	punto
+# exclamation mark
+e28363ccba1364db	signo de exclamación
+# question mark
+da9dcf65350f4f2a	signo de interrogación
+# number sign
+6dc8179ba62f9e11	almohadilla
+# ampersand
+8f71c92571dc5a04	y comercial
+# star
+aefd58191d95e091	asterisco
+# colon
+77f5cd8e246c7a9c	dos puntos
+# %s deleted
+9e8e7a9957638434	%s borrado
+# , mastery %d
+74b70d9d024e437f	, maestría %d
+# Ranked service unavailable
+b85026209e82e82f	El servicio de partidas clasificatorias no está disponible
+# Loading Ranked status...
+2de1fa2e97cb4d02	Cargando tu estado clasificatorio...
+# . Rating %d. %d wins, %d losses
+800e3927933b72c5	. Puntuación %d. %d victorias, %d derrotas
+# . Streak: %d wins
+921fa62f93c6cb1d	. Racha: %d victorias
+# Rating filter: 
+75e40d0362801738	Filtro de puntuación: 
+# Connection filter, L1 or R1: 
+32101151a59a0702	Filtro de conexión, L1 o R1: 
+# My region
+bf0eadb3b27c8cd1	Mi región
+# All regions
+014c51a5ff77e249	Todas las regiones
+# Loading Global Top...
+ea98617d4a167331	Cargando la clasificación mundial...
+# Global Top unavailable
+7a72c02823fb86c3	La clasificación mundial no está disponible
+# No ranking published yet.
+c166f4ba2a7b1d16	Todavía no hay clasificación publicada.
+# Page %d of %d. 
+11d4bc741fd921e3	Página %d de %d. 
+# Elo rating
+6140a181ae77a7ba	Puntuación Elo
+# Matchmaking
+071fb615309f160f	Búsqueda de rival
+# Fighter mastery
+ea5a3ec3dadd548f	Maestría de luchador
+# Fair play
+65666800cb7e2fdf	Juego limpio
+# CPU
+0b453a19aa0f85a9	CPU
+# , you
+1c82ea3d6cf47c20	, tú
+# Connecting players...
+b0ad62b8dfea37ad	Conectando a los jugadores...
+# Searching for players...
+85a255163ca08ba0	Buscando jugadores...
+# Enter to send. Esc to close.
+ebe489aff67f8636	Enter para enviar. Escape para cerrar.
+# Waiting for the host
+73869b0780ee14e6	Esperando al anfitrión
+# Choose Fighters
+4f450f18bf68e7be	Elegir luchadores
+# , unavailable: each team needs a fighter
+6f20dbb606e72838	, no disponible: cada equipo necesita un luchador
+# Team %d, slot %d: 
+8304500aca40c224	Equipo %d, puesto %d: 
+# Remove CPU
+f9f608942a293653	Quitar CPU
+# Move player
+ecb52aa730ea6651	Mover jugador
+# Add CPU
+c1c174c6e924aa56	Añadir CPU
+# Room code: 
+603bbc6d4479e911	Código de la sala: 
+# In the room: 
+0ba19b031219fb56	En la sala: 
+# Team %d: 
+c5a79861912a2147	Equipo %d: 
+# Fights unavailable. X to try again
+66b8bc8cefab2dda	Los combates no están disponibles. X para reintentar
+# Loading the featured fights...
+b32fef68ce98c8ad	Cargando los combates destacados...
+# No fights to watch yet.
+6a8a6d9a54084573	Todavía no hay combates para ver.
+# %s against %s
+c4b3de9a5f221122	%s contra %s
+# , %d likes, %d views
+05d4917e9295220b	, %d me gusta, %d vistas
+# , you like it
+572639c089465ccc	, te gusta
+# , opening
+452d1ce896342b63	, abriendo
+# Choose a fight
+f5fb5b33d73d5eed	Elegir combate
+# Like
+3d099ab47fec57b6	Me gusta
+# Opening
+71943eb8189d8e77	Abriendo
+# No one nearby: searching everywhere
+82d31d3c9cf76b49	No hay nadie cerca: buscando en todas partes
+# %d in this queue
+cb48b60c9d228326	%d en esta cola
+# Fighters online: %d
+a7c95d3621029a9d	Luchadores en línea: %d
+# Reason for suspension
+712ebbdd837f4deb	Motivo de la suspensión
+# No reason was provided by the server.
+117235585360217f	El servidor no dio ningún motivo.
+# To appeal, open a ticket on our official Discord.
+fb7cb660a1da691a	Para apelar, abre un ticket en nuestro Discord oficial.
+# Enter
+7e388025be643d0d	Entrar
+# Name
+ef49aec68fd1dc66	Nombre
+# Sign in
+5e27738a2e8eb763	Iniciar sesión
+# Create or protect account
+31ea17082d0523ae	Crear o proteger la cuenta
+# Play as guest
+ceb4a3d752eeeb5d	Jugar como invitado
+# Forgot your account?
+37d3b4ef2f65973f	¿Olvidaste tu cuenta?
+# Contacting the Online server...
+3132f487ef8c846a	Contactando con el servidor en línea...
+# Bronze
+c4927739aac4c591	Bronce
+# Silver
+c3e51adeeaf12580	Plata
+# Diamond
+469d5c53c3a49087	Diamante
+# Kacchin Steel
+85bb81fab62bdcd1	Acero Kacchin
+# When both players pick a fighter before searching, the match uses Elo. Beating a higher-rated rival earns more points. At equal ratings, a win is normally worth 16.
+8e449f9ed8924e49	Si los dos jugadores eligen luchador antes de buscar, el combate usa Elo. Ganar a un rival con más puntuación da más puntos. Con puntuaciones iguales, una victoria suele valer 16.
+# The queue looks for an opponent close to your rating. You can change the rating and region filters. Your search expands after 90 seconds.
+12ed727df232ba1a	La cola busca un rival con una puntuación cercana a la tuya. Puedes cambiar los filtros de puntuación y región. La búsqueda se amplía a los 90 segundos.
+# Choose a fighter and search for an opponent. After you are matched, choose the arena and music.
+2c84428afcb353f6	Elige un luchador y busca un rival. Cuando lo encuentres, elige el escenario y la música.
+# Every fighter has a mastery rating. Wins raise it and losses lower it. All forms share the base fighter's mastery.
+3a9fbae016983acd	Cada luchador tiene una puntuación de maestría. Las victorias la suben y las derrotas la bajan. Todas las formas comparten la maestría del luchador base.
+# A confirmed quit costs up to 100 points and awards the win to your rival. An unclear disconnect carries no quit penalty.
+0b472ea2976072b3	Un abandono confirmado cuesta hasta 100 puntos y da la victoria a tu rival. Una desconexión dudosa no tiene penalización por abandono.
+# Leaving a match can award the win to your rival. An unclear disconnect carries no quit penalty.
+693ea30c6f1dd5aa	Dejar un combate puede dar la victoria a tu rival. Una desconexión dudosa no tiene penalización por abandono.
+# Enter your account password: at least 8 characters. SQUARE deletes a character; START confirms.
+4612767f1452ef45	Escribe la contraseña de tu cuenta: al menos 8 caracteres. CUADRADO borra un carácter; START confirma.
+# Enter your account name, then choose Done. SQUARE deletes a character; START confirms.
+5585430e1b1c7839	Escribe el nombre de tu cuenta y elige Listo. CUADRADO borra un carácter; START confirma.
+# typed
+bb7abaefaad7900b	escrita
+# 1 character
+5796c82cf4f3e6fb	1 carácter
+# %d characters
+99ca11356d015be8	%d caracteres
+# Ranked: searching
+12b99e95a3fd76c8	Clasificatoria: buscando
+# Waiting for your rival
+7f88e8095f4bc68e	Esperando a tu rival
+# Looking for open rooms...
+7f33c2262caaa52b	Buscando salas abiertas...
+# Room list unavailable
+4b060e5474974c30	La lista de salas no está disponible
+# No open rooms right now
+573d978496c98790	No hay salas abiertas ahora mismo
+# Confirm Ready within %d seconds
+d24e51abebb4addd	Confirma Listo en %d segundos

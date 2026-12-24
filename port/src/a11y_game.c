@@ -6859,14 +6859,20 @@ static void fight_intro(void) {
 static int sWinnerSaid; /* this fight's winner has been said: where the rival is and the other alerts stop */
 
 static void fight_result(void) {
-    static int armed, said, held, last;
+    static int armed, said, held, last, fresh;
     int w = gBattleWork.winner, why = gBattleWork.reason, me, side, chara;
     char text[256], body[192], name[160], note[128];
     const char *how;
 
     if (!in_battle()) {
-        armed = said = held = last = sWinnerSaid = 0;
+        armed = said = held = last = fresh = sWinnerSaid = 0;
         return;
+    }
+    /* "Fight Again?" starts the next fight without leaving the battle: it has a winner of its own to say (held a
+       while, as online a finish can be taken back for a blank or two) */
+    fresh = said && fighting() && w == 0 ? fresh + 1 : 0;
+    if (fresh > 60) {
+        said = held = last = fresh = sWinnerSaid = 0;
     }
     if (fighting() && w == 0) {
         armed = 1; /* (this fight's result: the block may still hold the last one's until the game clears it) */

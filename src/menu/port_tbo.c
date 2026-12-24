@@ -2052,6 +2052,8 @@ static void Tb_LoginUpdate(s32 live) {
     s32 mouse[5], clicked, x, y, activate;
     const s32 status = Bt4OnlineLogin_Status();
     const u32 pressed = gPad[0].gamePressed;
+    Ps_Prompt(0, "Enter");
+    Ps_Prompt(2, "Back");
     if (!live) return;
     if (status == BT4_ONLINE_LOGIN_DONE) {
         Bt4OnlineLogin_Cancel();
@@ -2955,10 +2957,10 @@ static void Tb_DrawMostWanted(void){
     }
 }
 
-static void Tb_DrawLogin(void) {
-    static char *const labels[] = {"Name", "Password", "Sign in", "Create or protect account", "Play as guest", "Forgot your account?"};
-    const s32 status = Bt4OnlineLogin_Status();
-    const char *feedback = status == BT4_ONLINE_LOGIN_PENDING ? "Contacting the Online server..."
+static char *const sTbLoginLabels[] = {"Name", "Password", "Sign in", "Create or protect account", "Play as guest", "Forgot your account?"};
+#define TB_LOGIN_ROWS 6
+static const char *Tb_LoginFeedback(s32 status) {
+    return status == BT4_ONLINE_LOGIN_PENDING ? "Contacting the Online server..."
         : status == BT4_ONLINE_LOGIN_CHECKING ? "Checking your saved account..."
         : status == BT4_ONLINE_LOGIN_NAME_TAKEN ? "This name is already registered."
         : status == BT4_ONLINE_LOGIN_NAME_MISMATCH ? "Use the name already registered to this account."
@@ -2976,6 +2978,11 @@ static void Tb_DrawLogin(void) {
         : status == BT4_ONLINE_LOGIN_UNAVAILABLE ? "Account sign-in is unavailable."
         : status == BT4_ONLINE_LOGIN_FAILED ? "Check the name and password and try again."
         : "";
+}
+
+static void Tb_DrawLogin(void) {
+    const s32 status = Bt4OnlineLogin_Status();
+    const char *feedback = Tb_LoginFeedback(status);
     const u32 dark = Ps_Rgba(8, 15, 24, 0x64);
     Ps_SetShift(0.0f);
     Ps_Align(1);
@@ -2987,11 +2994,11 @@ static void Tb_DrawLogin(void) {
         const s32 selected = sTb->loginRow == i;
         Ps_Pill(selected ? TBO_KIT_SEL : TBO_KIT_BAR, 105, y, 407, y + 30, 0x80);
         if (i < 2) {
-            Ps_Text(160, y + 6, labels[i], 0.66f, 92, selected);
+            Ps_Text(160, y + 6, sTbLoginLabels[i], 0.66f, 92, selected);
             if (i == 0) Ps_TextRaw(300, y + 6, sTb->loginName, 0.66f, 190, selected);
             else if (*sTb->loginPassword) Ps_TextRaw(300, y + 6, "********", 0.66f, 190, selected);
         } else {
-            Ps_Text(256, y + 6, labels[i], 0.72f, 270, selected);
+            Ps_Text(256, y + 6, sTbLoginLabels[i], 0.72f, 270, selected);
         }
     }
     if (*feedback) Ps_Text(256, 368, (char *)feedback, 0.55f, 305, 0);
@@ -3136,8 +3143,14 @@ static void Tb_DrawOnlinePolicyText(void){
     }
 }
 
+static char *const sTbRankTiers[] = {"Bronze", "Silver", "Gold", "Diamond", "Kacchin Steel"};
+#define RANKED_RULE_ELO "When both players pick a fighter before searching, the match uses Elo. Beating a higher-rated rival earns more points. At equal ratings, a win is normally worth 16."
+#define RANKED_RULE_QUEUE_V2 "The queue looks for an opponent close to your rating. You can change the rating and region filters. Your search expands after 90 seconds."
+#define RANKED_RULE_QUEUE "Choose a fighter and search for an opponent. After you are matched, choose the arena and music."
+#define RANKED_RULE_MASTERY "Every fighter has a mastery rating. Wins raise it and losses lower it. All forms share the base fighter's mastery."
+#define RANKED_RULE_QUIT_V2 "A confirmed quit costs up to 100 points and awards the win to your rival. An unclear disconnect carries no quit penalty."
+#define RANKED_RULE_QUIT "Leaving a match can award the win to your rival. An unclear disconnect carries no quit penalty."
 static void Tb_DrawRankTier(const Bt4RankedView *ranked) {
-    static const char *tiers[] = {"Bronze", "Silver", "Gold", "Diamond", "Kacchin Steel"};
     const s32 tier = Bt4RankArt_Tier(ranked->rating);
     const f32 u = (f32)Bt4RankArt_Frame(tier, sTb->frames * 1000u / 60u) / BT4_RANK_ART_COLUMNS;
     const f32 v = (f32)tier / BT4_RANK_ART_ROWS;
@@ -3145,7 +3158,7 @@ static void Tb_DrawRankTier(const Bt4RankedView *ranked) {
     Ps_Sprite(TBO_RANK_CARDS, 345, 108, 467, 189, u, v,
               u + 1.0f / BT4_RANK_ART_COLUMNS, v + 1.0f / BT4_RANK_ART_ROWS, PS_PLAIN, 0x80);
     Ps_Align(1);
-    Ps_Text(406, 204, (char *)tiers[tier], .84f, 148, 2);
+    Ps_Text(406, 204, (char *)sTbRankTiers[tier], .84f, 148, 2);
     snprintf(result, sizeof(result), Tb_Fmt("Rating: %d"), ranked->rating);
     Ps_TextRaw(406, 236, result, .67f, 148, 0);
     snprintf(result, sizeof(result), Tb_Fmt("%d wins / %d losses"), ranked->wins, ranked->losses);
@@ -3238,16 +3251,16 @@ static void Tb_DrawRankedText(void) {
     } else {
         Ps_Text(28, 78, "How Ranked Works", .76f, 450, 2);
         const f32 left=Tb_RuleBlock(3,28,111,215,"Elo rating",
-            "When both players pick a fighter before searching, the match uses Elo. Beating a higher-rated rival earns more points. At equal ratings, a win is normally worth 16.");
+            RANKED_RULE_ELO);
         const f32 right=Tb_RuleBlock(4,271,111,205,"Matchmaking",ranked.rankedV2 ?
-            "The queue looks for an opponent close to your rating. You can change the rating and region filters. Your search expands after 90 seconds." :
-            "Choose a fighter and search for an opponent. After you are matched, choose the arena and music.");
+            RANKED_RULE_QUEUE_V2 :
+            RANKED_RULE_QUEUE);
         const f32 next=left>right?left:right;
         const f32 mastery=Tb_RuleBlock(5,28,next,215,"Fighter mastery",
-            "Every fighter has a mastery rating. Wins raise it and losses lower it. All forms share the base fighter's mastery.");
+            RANKED_RULE_MASTERY);
         const f32 fair=Tb_RuleBlock(6,271,next,205,"Fair play",ranked.forfeitPenalty==100 ?
-            "A confirmed quit costs up to 100 points and awards the win to your rival. An unclear disconnect carries no quit penalty." :
-            "Leaving a match can award the win to your rival. An unclear disconnect carries no quit penalty.");
+            RANKED_RULE_QUIT_V2 :
+            RANKED_RULE_QUIT);
         const f32 footer=mastery>fair?mastery:fair;
         if (ranked.monthlyReset)
             Ps_Text(28,footer,"The season resets on the 1st at 00:00 Argentina time (UTC-3).",.49f,450,3);
@@ -5214,7 +5227,7 @@ static void Tb_LobbyFocus(char *focus, char *now) {
         }
     } else if (sTb->lbChat) {
         Tb_KeyFocus(focus, NAME_ROWS, sTbNameKeys[sTb->lower], sTbNameBtn, 4);
-        Ps_Copy(now, sTb->chat, 40);
+        Ps_Copy(now, sTb->chat, 160);
     } else if (sTb->lbPop == LB_POP_LEAVE) {
         Ps_Copy(focus, TB_SAID(v->owner ? "Close the lobby? " : "Leave the lobby? "), 160);
         Ps_Cat(focus, TB_SAID(Tb_LobbyPopItem(sTb->lbPopCur)), 160);
@@ -5998,6 +6011,10 @@ static char *Tb_Help(void) {
         return sTb->qkCur == 1 ? "Auto: rivals near you first. A region: players there first, everyone after 40 s. Anywhere: the fastest."
                                : "Press Search to enter the public queue. It only matches players searching the same battle type. To use a room code, choose Join Room.";
     case TB_NAME:
+        if (sTb->loginField == 2)
+            return "Enter your account password: at least 8 characters. SQUARE deletes a character; START confirms.";
+        if (sTb->loginField == 1)
+            return "Enter your account name, then choose Done. SQUARE deletes a character; START confirms.";
         return "Enter your player name, then choose Done. SQUARE deletes a character; START confirms.";
     case TB_RANKED:
         return sTb->rankedPage==2?"Ranked rules, monthly seasons and rewards.":"Play one-on-one Ranked matches and view the global standings.";
@@ -6061,42 +6078,56 @@ static void Tb_Spell(char *out, const char *code, s32 max) {
 }
 
 /* What a keypad's cursor is on: a key's character, or a button's label. */
+static const char *Tb_SayChar(s32 c);
 static void Tb_KeyFocus(char *out, s32 rows, char (*keys)[KEY_COLS + 1], const TbKeyBtn *b, s32 nb) {
     s32 k;
 
     out[0] = 0;
     if (sTb->keyRow < rows) {
-        out[0] = keys[sTb->keyRow][sTb->keyCol];
-        out[1] = 0;
+        Ps_Copy(out, Tb_SayChar((u8)keys[sTb->keyRow][sTb->keyCol]), 32);
         return;
     }
     for (k = 0; k < nb; k++) {
         if (sTb->keyRow == rows + b[k].row && sTb->keyCol >= b[k].c0 && sTb->keyCol <= b[k].c1) {
-            Ps_Copy(out, TB_SAID(b[k].label), 32);
+            Ps_Copy(out, TB_SAID(b[k].act == TB_KEY_CASE ? (sTb->lower ? "Small letters" : "Capital letters") : b[k].label), 32);
         }
     }
+}
+
+/* 1: the keypad's cursor is on its last button (DONE, JOIN). */
+static s32 Tb_KeyIsDone(void) {
+    const s32 rows = sTb->mode == TB_JOIN ? KEY_ROWS : sTb->mode == TB_ADDR ? ADDR_ROWS : NAME_ROWS;
+
+    return (sTb->mode == TB_JOIN || sTb->mode == TB_ADDR || sTb->mode == TB_NAME || (sTb->mode == TB_LOBBY && sTb->lbChat)) &&
+           sTb->keyRow == rows && sTb->keyCol >= (sTb->mode == TB_JOIN || sTb->mode == TB_ADDR ? 6 : 7);
 }
 
 /* For the screen reader's reading of the game's box (port/src/a11y_game.c, msg_window): 1 while the box's line is
    not to be read, for it is said once elsewhere: the rival found ("Here we go!"), which the match's banner says with
    the rival's name (gs/net.c, session_banner). */
 s32 PortTbo_BoxQuiet(void) {
-    return sTb != NULL && sTb->mode == TB_WAIT && sTb->found;
+    return sTb != NULL && ((sTb->mode == TB_WAIT && sTb->found) || sTb->mode == TB_DIOS_TUBE ||
+                           /* (the lobby's last lines, Tb_LobbyBox: each was said as it came) */
+                           (sTb->mode == TB_LOBBY && !sTb->lbChat && sTb->say <= 0 && sTbLv.state == 2 && sTbLv.logCount > 0) ||
+                           (sTb->mode == TB_HUB && sTb->loginOpen)); /* (the video list's line is Spanish; the hub is behind the account) */
 }
 
 /* Once a frame, after the page's update. */
 extern void PortA11y_TboPrompt(int kind, const char *label); /* gs/a11y_pad.c: a button at the page's foot, to say */
 extern void PortA11y_TboPromptsSay(int typing);                /* ... and all of them, with the controller's names */
 
+#include "tbo_speech.inc"
+
 static void Tb_Speak(void) {
-    static s32 mode = -1;
     static s32 prompts = -1; /* how many of the page's buttons were said (-1: due, once the page has set its own) */
-    static char said[160];
-    static char typed[40];
+    static char said[512];
+    static char typed[160];
     static s32 noted;
-    char focus[160];
+    static char notedLine[96];
+    char focus[512];
     char part[64];
-    char now[40];
+    char now[160];
+    s32 page;
     char *plabel;
     s32 changed = 0;
     s32 count;
@@ -6104,7 +6135,7 @@ static void Tb_Speak(void) {
 
     sTbSaying = 1;
     if (sTb->frames == 0) { /* (the screens opened again) */
-        mode = -1;
+        sSayPage = -1;
         typed[0] = 0;
         prompts = -1;
         sTagRowMode = -1;
@@ -6116,22 +6147,42 @@ static void Tb_Speak(void) {
         Ps_Copy(focus,PortOnline_Text(sBanActions[sBanAction]),sizeof focus);
         break;
     case TB_HUB:
+        if (sTb->loginOpen) { /* (never the password itself) */
+            Ps_Copy(focus, TB_SAID(sTbLoginLabels[sTb->loginRow]), 160);
+            if (sTb->loginRow < 2) {
+                Ps_Cat(focus, ": ", 160);
+                if (sTb->loginRow == 0) Ps_Cat(focus, Tb_SayOr(sTb->loginName, TB_SAID("empty")), 160);
+                else Ps_Cat(focus, TB_SAID(*sTb->loginPassword ? "typed" : "empty"), 160);
+            }
+            Tb_SayPosition(focus, 160, sTb->loginRow, TB_LOGIN_ROWS);
+            break;
+        }
         Ps_Copy(focus, TB_SAID(sTbHubName[sTb->hubCur]), 160);
         if (!sTbHubReady[sTb->hubCur]) {
             Ps_Cat(focus, TB_SAID(", soon"), 160);
         }
+        Tb_SayPosition(focus, 160, sTb->hubCur, HUB_COUNT);
         break;
     case TB_RANKED:
-        Ps_Copy(focus, sTbRankedActions[sTb->rankedPage ? sTb->rankedPage : sTb->rankedCur], 160);
+        Tb_SayRankedFocus(focus, 160);
+        break;
+    case TB_ONLINE_RULES:
+        Ps_Copy(focus, TB_SAID(sOnlineRules[sOnlineRule][0]), sizeof(focus));
+        Ps_Cat(focus, " ", sizeof(focus));
+        Ps_Cat(focus, TB_SAID(sOnlineRules[sOnlineRule][1]), sizeof(focus));
+        Tb_SayPosition(focus, sizeof(focus), sOnlineRule, ONLINE_RULE_COUNT);
+        break;
+    case TB_DIOS_TUBE:
+        Tb_SayDiosFocus(focus, 256);
         break;
     case TB_TRAINING:
-        Ps_Copy(focus,sPracticeActions[sPracticeRow],160);break;
+        Ps_Copy(focus,TB_SAID(sPracticeActions[sPracticeRow]),160);Tb_SayPosition(focus,160,sPracticeRow,PRACTICE_ROWS);break;
     case TB_TUTORIAL:
-        Ps_Copy(focus,sTutorialActions[sTutorialRow],160);break;
+        Ps_Copy(focus,TB_SAID(sTutorialActions[sTutorialRow]),160);Tb_SayPosition(focus,160,sTutorialRow,TUTORIAL_ROWS);break;
     case TB_ROOM_PRIVACY:
-        Ps_Copy(focus,sPrivacyActions[sPrivacyRow],160);break;
+        Ps_Copy(focus,TB_SAID(sPrivacyActions[sPrivacyRow]),160);Tb_SayPosition(focus,160,sPrivacyRow,2);break;
     case TB_ROOM_MENU:
-        Ps_Copy(focus,sRoomMenuActions[sRoomMenuRow],160);break;
+        Ps_Copy(focus,TB_SAID(sRoomMenuActions[sRoomMenuRow]),160);Tb_SayPosition(focus,160,sRoomMenuRow,2);break;
     case TB_OPEN_ROOMS:
         if(sRooms.count)Ps_Copy(focus,sRooms.rooms[sDirectoryRow].name,160);
         break;
@@ -6147,7 +6198,9 @@ static void Tb_Speak(void) {
     case TB_TAG_RECOVERY:
         Ps_Copy(focus,sTagRecoveryLabels[sTagRecoveryRow],160);break;
     case TB_TAG_ROOM:
-        sprintf(focus, "Tag Team Room, %d of %d fighters", Port_TagCount(), Port_TagCapacity()); break;
+        Tb_SayTagFocus(focus, 160);
+        if (sTb->tagChatTyping) Ps_Copy(now, sTb->tagChat, sizeof(now));
+        break;
     case TB_CREATE:
         Ps_Copy(focus,TB_SAID(sTbCreateLabel[sTb->crCur]),160);
         Tb_CreateValue(part, sTb->crCur); /* (BT3 a11y: the row's value too) */
@@ -6157,24 +6210,31 @@ static void Tb_Speak(void) {
         }
         break;
     case TB_ADDR:
-        Ps_Copy(focus,"Join by Address",160);
+        Tb_KeyFocus(focus, ADDR_ROWS, sTbAddrKeys, sTbAddrBtn, 3);
+        Ps_Copy(now, sTb->addr, sizeof(now));
         break;
     case TB_BRACKET:
         Tb_BracketFocus(focus);
         break;
     case TB_JOIN:
-        Tb_KeyFocus(focus, KEY_ROWS, sTbKeys, sTb->tagJoin?sTagJoinBtn:sTbJoinBtn, 3);
-        Ps_Copy(now, sTb->code, 40);
+        Tb_KeyFocus(focus, KEY_ROWS, sTbKeys, sTb->tagJoin?sTagJoinBtn:sTbJoinBtn, sTb->tagJoin?3:4);
+        Ps_Copy(now, sTb->code, sizeof(now));
         break;
     case TB_NAME:
         Tb_KeyFocus(focus, NAME_ROWS, sTbNameKeys[sTb->lower], sTbNameBtn, 4);
-        Ps_Copy(now, sTb->typed, 40);
+        if (sTb->loginField == 2) { /* a password: how long it is, never what it is */
+            if (sTb->typedLen > 0) snprintf(now, sizeof(now), sTb->typedLen == 1 ? TB_TR("1 character") : TB_TR("%d characters"), (int)sTb->typedLen);
+        } else {
+            Ps_Copy(now, sTb->typed, sizeof(now));
+        }
         break;
     case TB_WAIT:
         if (sTb->found) {
-            Ps_Copy(focus, said, 160); /* (nothing new: the match's banner says the rival is there, its name and region) */
+            Ps_Copy(focus, said, sizeof(focus)); /* (nothing new: the match's banner says the rival is there, its name and region) */
         } else if (sTb->host == 2) {
-            Ps_Copy(focus, TB_SAID(sTb->queue ? "Quick match, teams: searching" : "Quick match, one on one: searching"), 160);
+            Ps_Copy(focus, TB_SAID(sTb->waitBack == TB_RANKED ? "Ranked: searching" : sTb->queue ? "Quick match, teams: searching" : "Quick match, one on one: searching"), 160);
+        } else if (sTb->host) {
+            Ps_Copy(focus, TB_SAID("Waiting for your rival"), 160);
         } else {
             Ps_Copy(focus, TB_SAID("Joining lobby "), 160);
             Tb_Spell(part, sTb->code, 64);
@@ -6218,8 +6278,13 @@ static void Tb_Speak(void) {
 
         if (sTb->mode == TB_TAG || sTb->mode == TB_TAG_SHARED || sTb->mode == TB_TAG_OPTIONS || sTb->mode == TB_TAG_HEALTH ||
             sTb->mode == TB_TAG_FUSION || sTb->mode == TB_TAG_RECOVERY || sTb->mode == TB_OPEN_ROOMS) {
-            if (sTagRowMode == sTb->mode) {
+            if (sTb->mode == TB_OPEN_ROOMS && !sRooms.count) { /* (no row is under a cursor) */
+                Ps_Copy(focus, TB_SAID(sRooms.state == 0 ? "Looking for open rooms..." : sRooms.state < 0 ? "Room list unavailable" :
+                                       "No open rooms right now"), 160);
+                waited = 0;
+            } else if (sTagRowMode == sTb->mode) {
                 Ps_Copy(focus, sTagRowSaid, 160);
+                if (sTb->mode == TB_OPEN_ROOMS) Tb_SayPosition(focus, sizeof(focus), sDirectoryRow, sRooms.count);
                 waited = 0;
             } else if (++waited < 10) {
                 sTbSaying = 0;
@@ -6230,49 +6295,54 @@ static void Tb_Speak(void) {
             sTagRowMode = -1;
         }
     }
-    if (sTb->mode != mode) {
-        static char line[224];
+    page = Tb_SayPage();
+    if (page != sSayPage) {
+        static char line[640];
 
-        mode = sTb->mode;
-        const char *title = (u32)mode < sizeof(sTbTitle) / sizeof(sTbTitle[0]) ? sTbTitle[mode] : NULL;
-        Ps_Copy(line, title ? title : sTbTitle[TB_HUB], sizeof(line));
-        Ps_Cat(line, ". ", 224);
-        Ps_Cat(line, focus, 224);
+        sSayPage = page;
+        memset(sSayTold, 0, sizeof(sSayTold));
+        Ps_Copy(line, Tb_SayTitle(), sizeof(line));
+        Ps_Cat(line, ". ", sizeof(line));
+        Ps_Cat(line, focus, sizeof(line));
         PortA11y_Say(line, TB_SAY_INTERRUPT);
-        Ps_Copy(said, focus, 160);
-        Ps_Copy(typed, now, 40);
+        Ps_Copy(said, focus, sizeof(said));
+        Ps_Copy(typed, now, sizeof(typed));
         changed = 1;
         prompts = -1; /* (this frame's buttons are still the last page's: its update set them before the page changed) */
     } else { /* what was typed, then where the cursor went (one line: two in one blank, the second cuts the first) */
-        static char line[256];
-        s32 k;
+        static char line[768];
 
         line[0] = 0;
-        for (k = 0; now[k] == typed[k] && now[k] != 0; k++) {
-        }
-        if (now[k] != typed[k]) { /* the code or the name typed so far */
-            Ps_Copy(typed, now, 40);
-            Ps_Copy(line, TB_SAID(sTb->mode == TB_JOIN ? "Code: " : sTb->mode == TB_LOBBY ? "Chat: " : "Name: "), 256);
+        if (strcmp(now, typed)) { /* the code or the name typed so far */
             if (sTb->mode == TB_JOIN) {
+                Ps_Copy(line, TB_SAID("Code: "), sizeof(line));
                 Tb_Spell(part, now, 64);
-                Ps_Cat(line, now[0] != 0 ? part : TB_SAID("empty"), 256);
+                Ps_Cat(line, Tb_SayOr(part, TB_SAID("empty")), sizeof(line));
+            } else if (sTb->mode == TB_NAME && sTb->loginField == 2) {
+                Ps_Copy(line, Tb_SayOr(now, TB_SAID("empty")), sizeof(line));
             } else {
-                Ps_Cat(line, now[0] != 0 ? now : TB_SAID("empty"), 256);
+                Tb_SayTyped(line, sizeof(line), now, typed, sTb->mode == TB_LOBBY || sTb->mode == TB_TAG_ROOM ? "Chat: " :
+                            sTb->mode == TB_ADDR ? "Address: " : "Name: ");
             }
+            Ps_Copy(typed, now, sizeof(typed));
         }
-        for (k = 0; focus[k] == said[k] && focus[k] != 0; k++) {
-        }
-        if (focus[k] != said[k]) {
-            Ps_Copy(said, focus, 160);
+        if (strcmp(focus, said)) {
+            Ps_Copy(said, focus, sizeof(said));
             if (line[0] != 0) {
-                Ps_Cat(line, ". ", 256);
+                Ps_Cat(line, ". ", sizeof(line));
             }
-            Ps_Cat(line, focus, 256);
+            Ps_Cat(line, focus, sizeof(line));
+            if (now[0] != 0 && sTb->mode != TB_TAG_ROOM && Tb_KeyIsDone()) { /* on DONE or JOIN: what it would send */
+                Ps_Cat(line, ": ", sizeof(line));
+                if (sTb->mode == TB_JOIN) Tb_Spell(part, now, 64);
+                Ps_Cat(line, sTb->mode == TB_JOIN ? part : now, sizeof(line));
+            }
         }
         if (line[0] != 0) {
             PortA11y_Say(line, TB_SAY_INTERRUPT);
         }
     }
+    Tb_SayPageNews();
     /* the page's buttons, after its title: once the page has set them, and again when it gains one (Copy Code,
        once the room's code has come); put into words on the PC's side, with the controller's names */
     for (count = 0; Ps_PromptAt(count, &plabel) >= 0; count++) {
@@ -6280,20 +6350,24 @@ static void Tb_Speak(void) {
     if (!changed && (prompts < 0 || count > prompts)) {
         for (pk = 0; pk < count; pk++) {
             s32 kind = Ps_PromptAt(pk, &plabel); /* (apart: the order a call's arguments are worked out in is not C's to promise) */
-            PortA11y_TboPrompt(kind, plabel);
+            PortA11y_TboPrompt(kind, Tb_SayPromptLabel(plabel));
         }
         PortA11y_TboPromptsSay(sTb->typing);
         prompts = count;
     }
-    if (sTb->note > 0 && !noted) { /* a note (copied, a code that did not work ...) */
+    if (sTb->note > 0 && (sTb->note > noted || strcmp(notedLine, sTb->noteLine))) { /* a note, and each new one that takes its place */
         PortA11y_Say(TB_SAID(sTb->noteLine), 0);
+        Ps_Copy(notedLine, sTb->noteLine, sizeof(notedLine));
     }
     {   /* the lobby: what happened (who came, the chat) as it comes */
         static unsigned heard;
         static char line[200];
 
-        if (sTb->mode == TB_LOBBY && sTbLv.state == 2 && sTbLv.logCount > 0 && sTbLv.logTotal != heard) {
-            s32 e = sTbLv.logCount - 1;
+        s32 e = sTbLv.logCount - (s32)(sTbLv.logTotal - heard);
+
+        if (e < 0 || heard > sTbLv.logTotal) e = sTbLv.logCount - 1;
+        if (e < sTbLv.logCount - 4) e = sTbLv.logCount - 4; /* (the last four at most) */
+        for (; sTb->mode == TB_LOBBY && sTbLv.state == 2 && e >= 0 && e < sTbLv.logCount && sTbLv.logTotal != heard; e++) {
 
             if (sTbLv.logName[e][0] != 0) {
                 Ps_Copy(line, sTbLv.logName[e], 200);
@@ -6306,7 +6380,7 @@ static void Tb_Speak(void) {
         }
         heard = sTbLv.logTotal;
     }
-    noted = sTb->note > 0;
+    noted = sTb->note;
     sTbSaying = 0;
 }
 
