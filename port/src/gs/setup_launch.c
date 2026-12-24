@@ -13,7 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define SETUP_NAME "Tenkaichi3Decomp-setup"
+#define SETUP_NAME "BT4decomp-setup"
 
 /* 1 when the setup was started (plat_mem.c: the program then ends). */
 int Port_OpenSetup(void) {

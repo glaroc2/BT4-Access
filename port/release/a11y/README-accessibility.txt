@@ -1,24 +1,17 @@
-Dragon Ball Z Budokai Tenkaichi 3 with a screen reader
+Dragon Ball Z Budokai Tenkaichi 4 with a screen reader (BT4 Access, an unofficial version)
 
 To install the game:
 1. Put this zip and your disc image of the game (the file that ends in .iso) in the same folder.
 2. Extract the zip: right-click it, "Extract All", then "Extract".
-3. Go into the Tenkaichi3Decomp folder and open Tenkaichi3Decomp-setup.
+3. Go into the BT4decomp folder and open BT4decomp-setup.
 
-The setup finds the image by itself, installs the game in a minute or two, tells you how it goes through your screen reader and opens the game at the end. If it says it found no image, copy the .iso file into the Tenkaichi3Decomp folder with the setup still open: it finds it by itself once the copy has ended.
+The setup finds the image by itself, installs the game in a minute or two, tells you how it goes through your screen reader and opens the game at the end. If it says it found no image, copy the .iso file into the BT4decomp folder with the setup still open: it finds it by itself once the copy has ended.
 
-To play later, open Tenkaichi3Decomp. Opening the game before it is installed opens the setup.
+To play later, open BT4decomp. Opening the game before it is installed opens the setup.
 
 If Windows says "Windows protected your PC", choose "More info" and then "Run anyway". It says so because the program has no digital signature.
 
-On a Mac (an experimental version, not yet tried on a Mac): it runs only on Macs with Apple's chip (M1 or later) and macOS 11 or later; on Intel Macs it does not open.
-1. Extract the zip with a double click, beside your disc image.
-2. macOS does not open programs that Apple did not sign, and this one is not. To let it, once: in the Finder, select the Tenkaichi3Decomp folder and press Command+Option+C, which copies its path.
-3. Open Terminal (Command+Space, type Terminal and press Return). Type xattr -dr com.apple.quarantine, a space and a double quote; paste with Command+V; type another double quote and press Return.
-4. Open Tenkaichi3Decomp-setup, inside the folder. A Terminal window opens with it: do not close it while you play.
-On a Mac the game speaks with the system's own voice, apart from VoiceOver, in the system's language, and sends no braille. Its speed and its volume are changed in the settings' Accessibility tab (F1, or Select and Start together), with its first two sliders; the Mac's volume is still over both. If macOS asks whether it may use your Personal Voice, any answer will do; until you answer, the game does not speak. With VoiceOver running, the blind player profile is turned on by itself the first time. The Mac version does not update itself: each new release is downloaded by hand.
-
-You need your own disc image of the USA release (SLUS-21678), with the game's programs unmodified. Do not share or ask for disc images.
+You need your own disc image of BT4 B14 Rev2 (SLUS-21978), in English or Spanish, unmodified. A Budokai Tenkaichi 3 disc does not work. Do not share or ask for disc images.
 
 In the game:
 - Nothing has to be pressed to know where the rival is: in a fight the game says it by itself, with a sonar ping from where the rival is (more often the nearer) and with the reader each time it changes ("Rival behind, to the left, far"). In the Accessibility tab, "Where the rival is" chooses how: only with Select, or by itself with a sound, the reader or both.
@@ -57,3 +50,9 @@ Controllers:
 If the controller does things you did not press (a button pauses, or opens the question to close the game): a program turns the controller's buttons into keys, and the game gets both. It can be Steam (A into Enter, B into Escape, by its "desktop layout"), DS4Windows, JoyToKey, reWASD, or a handheld's own software (Armoury Crate, Legion Space). The game now notices by itself: it leaves those keys out, and after three it says so and does not read the keyboard while you use the controller. It is still better to close that program while you play, or in Steam: Settings, Controller, Desktop Layout, Edit, and "Disable Steam Input".
 
 The screen reader works with NVDA and JAWS; without them it uses Windows' own voice. It speaks through Prism (MPL-2.0; its source is at https://github.com/ethindp/prism; its licences are in licenses/prism). The language is Windows' language; for another one, write a11y_lang="en" (or the code you want) in bt3_settings.txt.
+
+Updates: this version does not update itself. New ones are at https://github.com/glaroc2/BT4-Access/releases and are downloaded by hand: extract the new zip over the old folder; your saves and settings stay. Do not install the official version over it: that one does not have this screen reader. When the official game needs a newer version to play online, online play here waits until this version is brought up to date.
+
+Online: Tenkaichi Budokai Online, in the main menu, is read too. When you type a password the reader only says how many characters it has; the on-screen keypad does say each letter you move to, so use headphones or the keyboard. Leaving a Ranked match can cost points.
+
+Problems with this version: https://github.com/glaroc2/BT4-Access/issues, not the official team. Who made it is in ACCESSIBILITY.md on that page.
