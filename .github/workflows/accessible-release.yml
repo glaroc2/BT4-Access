@@ -117,7 +117,8 @@ jobs:
         with:
           name: package
           path: package
-      - run: python -I port/tools/access_smoke.py package/BT4-Access-windows-x64.zip "$env:RUNNER_TEMP\fresh"
+      - timeout-minutes: 5
+        run: python -I port/tools/access_smoke.py package/BT4-Access-windows-x64.zip "$env:RUNNER_TEMP\fresh"
 
   publish: # has the key: runs only this fork's own scripts, never the code just merged
     needs: [plan, build, check]
@@ -162,7 +163,7 @@ jobs:
 
   report:
     needs: [plan, build, check, publish]
-    if: failure()
+    if: failure() || cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
