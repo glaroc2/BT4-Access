@@ -1,3 +1,5 @@
+> **This is BT4 Access, an unofficial fork that adds a screen reader for blind players.** What it reads, how to build it and who made it: [ACCESSIBILITY.md](ACCESSIBILITY.md). There is no ready-made download of this version yet; the download links below are for the official version, without these changes.
+
 <div align="center">
 
 <a href="https://recomplauncher.com/game/dbz-bt4-tag-team-decomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
