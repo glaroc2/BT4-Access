@@ -151,7 +151,8 @@ typedef struct Player {
 
 static Player sPlayers[MAX_PLAYERS];
 static int sEmotePausesMusic;
-extern int gPortMusicFollows; /* (below, with the volumes) */
+extern int gPortMusicFollows, gPortStereoStreams; /* (below, with the volumes) */
+extern int gPortMusicPercent, gPortSePercent, gPortVoicePercent, gPortStagePercent;
 
 /* plat_sndstate.c: which players exist and, counted in vertical blanks, what they report: the part of this that is
    the game's state. The second is used when the state must not depend on the sound device (sByTicks). */
@@ -316,6 +317,15 @@ static int device(void) {
                     getenv("BT4_RENDER_TEST") ? getenv("BT4_TAG_AUDIO_FILE") : NULL);
                 SDL_ResumeAudioDevice(sDevice);
                 fprintf(stderr, "bt3: sound: %s\n", SDL_GetCurrentAudioDriver());
+            }
+            if (!GsGpu_Enabled()) {
+                /* (with no window the renderer, which reads the four volumes with its settings, is not started: a
+                   test with sound takes them from the settings here, so that one kind can be heard alone) */
+                extern int Port_Setting(const char *name, int def); /* plat_settings.c */
+                gPortMusicPercent = Port_Setting("music", 100);
+                gPortSePercent = Port_Setting("effects", 100);
+                gPortVoicePercent = Port_Setting("voices", gPortSePercent);
+                gPortStagePercent = Port_Setting("stage_sounds", gPortSePercent);
             }
         }
     }
@@ -580,8 +590,20 @@ int gPortMusicPercent = 100, gPortSePercent = 100, gPortVoicePercent = 100, gPor
    retain their original tempo, including BT4 tracks restarted by a script instead of ADX loop metadata.
    Voices, streamed effects and movies retain their simulation timing. */
 int gPortMusicFollows = -1; /* (-1: not read from the settings yet) */
+/* "Stereo music" (Audio tab, setting stereo_streams, on by default): a stereo file the game pans to one place keeps
+   its two sides (decode). Off: both channels at the game's pan, as the PS2 library's numbers say literally. */
+int gPortStereoStreams = -1;
 
-extern float PortA11y_StreamGain(const void *player); /* a11y.c: the voices are lower in the menus */
+/* The setting, read once (for the Audio tab before any stream has started). */
+int Port_StereoStreams(void) {
+    if (gPortStereoStreams < 0) {
+        extern int Port_Setting(const char *name, int def); /* plat_settings.c */
+        gPortStereoStreams = Port_Setting("stereo_streams", 1) != 0;
+    }
+    return gPortStereoStreams;
+}
+
+extern float PortA11y_StreamGain(const void *player); /* a11y.c: the voices lower, and the music in a fight */
 extern void PortMa_SetVolume(void *handle, float gain); /* gs/snd_ma.c: the miniaudio streams' volume */
 
 /* A player's linear gain: the game's own volume and the settings overlay's four percents (and a11y). */
@@ -808,6 +830,7 @@ static void start(Player *p, const char *path) {
         extern int Port_Setting(const char *name, int def); /* plat_settings.c */
         gPortMusicFollows = Port_Setting("music_follows_speed", 0) != 0;
     }
+    Port_StereoStreams();
     if (getenv("BT3_SND_VERBOSE") != NULL) {
         fprintf(stderr, "adx: player %d: start %s: %u ch, %u Hz, %.1f s, loop %d, volume %d (0.1 dB), paused %d, pan %d/%d\n", (int)(p - sPlayers), path,
                 p->channels, p->rate, (double)p->total / (double)p->rate, p->loop, p->vol, p->paused,p->pan[0],p->pan[1]);
@@ -1103,6 +1126,11 @@ void ADXT_SetOutPan(void *adxt, int chan, int pan) {
 void ADXT_SetOutputMono(int flag) {
     sMono = flag != 0;
     PortMa_SetMono(flag); /* taken over by a native stream the next time it starts */
+}
+
+/* 1 while the game's own Stereo / Mono option is on Mono (a11y_tones.c puts its placed sounds in the middle then). */
+int Port_AudioMono(void) {
+    return sMono;
 }
 
 int ADXT_GetStat(void *adxt) {

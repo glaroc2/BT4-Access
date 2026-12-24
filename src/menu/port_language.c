@@ -12,6 +12,7 @@ extern void PortA11y_Say(const char *,int);
 static u16 sLabels[2][16]={{'E','s','p','a',0xF1,'o','l',0},{'E','n','g','l','i','s','h',0}};
 extern void Flash_FindLabel(DialogFlash *,char *,char *,DialogFlashRef *);
 extern f32 Flash_ClipGetAlpha(DialogFlash *,DialogFlashRef *);
+extern void PortA11y_LanguageChosen(const char *locale); /* port/src/gs/a11y.c: the screen reader speaks it too */
 
 extern void Font_PushStyle(void);
 extern void Font_PopStyle(void);
@@ -120,5 +121,6 @@ void PortLanguage_Run(void){
     Dma_ResetBuffers();
     if(!Port_GameProfileChoose(choice)) {PortLanguage_Run();return;}
     MenuTranslation_SaveChoice(choice==2?"pt-BR":"en");MenuText_BootLanguageChosen();Ui_LanguageChosen(choice==2?"pt-BR":"en");
+    PortA11y_LanguageChosen(choice==2?"pt-BR":choice?"en":"es");
 }
 #endif

@@ -16,5 +16,7 @@
 #define BT4_RELEASE_TITLE "R5 2.1"
 #define BT4_CANONICAL_VERSION "0.1.40.0-R5.4"
 #define BT4_LEGACY_BRIDGE_VERSION "0.1.39.5"
-#define BT4_SETTINGS_REDESIGN 1
+/* The accessible build keeps the settings window with its row of tabs: the screen reader (gs/a11y_ui.cpp) reads that
+ * one, and the redesign works the controller by itself, without the focus the reader follows.
+#define BT4_SETTINGS_REDESIGN 1 */
 #endif

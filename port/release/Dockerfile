@@ -55,4 +55,15 @@ RUN curl -fsSL -o /tmp/curl.tar.xz https://curl.se/download/curl-${CURL_VERSION}
 COPY build_rtc.py rtc-sources.lock.json /tmp/bt4-rtc-build/
 RUN python3 /tmp/bt4-rtc-build/build_rtc.py --prefix /usr/local --jobs 2 \
     && ldconfig && rm -rf /tmp/bt4-native-rtc /tmp/bt4-rtc-build
+# The community's controller mappings (zlib licence), at a fixed commit: port/tools/package.py puts gamecontrollerdb.txt
+# beside the program, which reads it as the controllers start (port/src/gs/gs_input.c). A newer one: the commit and its
+# SHA-256 here.
+ARG GCDB_COMMIT=ff333823a85ae896e73f4c53670932cf0f728adb
+ARG GCDB_SHA256=c6587cc65789539e61ec375aad5bdbc14f974508b57e2ae87730ac75c4445dba
+RUN mkdir -p /opt/gamecontrollerdb && cd /opt/gamecontrollerdb \
+    && curl -fsSL -o gamecontrollerdb.txt https://raw.githubusercontent.com/mdqinc/SDL_GameControllerDB/${GCDB_COMMIT}/gamecontrollerdb.txt \
+    && curl -fsSL -o LICENSE https://raw.githubusercontent.com/mdqinc/SDL_GameControllerDB/${GCDB_COMMIT}/LICENSE \
+    && echo "${GCDB_SHA256}  gamecontrollerdb.txt" | sha256sum -c - \
+    && echo ${GCDB_COMMIT} > COMMIT
+ENV BT3_GAMECONTROLLERDB=/opt/gamecontrollerdb
 WORKDIR /src

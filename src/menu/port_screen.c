@@ -639,6 +639,15 @@ void Ps_PromptsDrawAt(f32 right) {
     }
 }
 
+/* The prompts of this frame, for the screen reader (port_tbo.c, Tb_Speak). */
+s32 Ps_PromptAt(s32 k, char **label) {
+    if (k < 0 || k >= sPsPromptCount) {
+        return -1;
+    }
+    *label = sPsPromptLabel[k];
+    return sPsPromptKind[k];
+}
+
 void Ps_PromptsDraw(void) {
     Ps_PromptsDrawAt(470.0f);
 }

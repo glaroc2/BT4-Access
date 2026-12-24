@@ -109,6 +109,9 @@ static char sGoneNote[160];
 extern void Port_UiNotice(const char *text); /* ui.cpp: a line over the picture for a few seconds */
 extern void Port_UiBanner(const char *text, int ms); /* ui.cpp: a line in the middle while the game waits */
 #include "profile_cards.h"
+extern void Port_UiNoticeQuiet(const char *text);  /* a notice the screen reader does not read (said elsewhere) */
+extern const char *PortA11y_Tr(const char *label) __attribute__((format_arg(1))); /* a11y.c: the reader's language */
+extern void PortA11y_Say(const char *text, int flags);
 extern void Gs_HoldFrame(void);                      /* gs_draw.c: the last picture again, with that line on it */
 extern const char *MenuTranslation_PortText(const char *id);
 extern const char *PortOnline_Text(const char *text);
@@ -2949,6 +2952,26 @@ static void session_banner(void) {
     }
     snprintf(sBannerSaid, sizeof(sBannerSaid), "%s", said);
     Port_UiEncounter(sNames[sMe][0] ? sNames[sMe] : sMyName, name, region, ms);
+    if (k == 0) {
+        PortA11y_Say(PortA11y_Tr("Connecting to your rival..."), 1);
+        return;
+    }
+    { /* (the screen reader says it in its own language, with the name: the one line that tells the rival is there) */
+        char spoken[300];
+        if (region[0] != '\0') {
+            snprintf(spoken, sizeof(spoken), PortA11y_Tr("Your rival \"%s\" from %s is here! The match begins."), name,
+                     PortA11y_Tr(region));
+        } else {
+            snprintf(spoken, sizeof(spoken), PortA11y_Tr("Your rival \"%s\" is here! The match begins."), name);
+        }
+        if (ms >= 0) {
+            k = strlen(spoken);
+            snprintf(spoken + k, sizeof(spoken) - k, " ");
+            k = strlen(spoken);
+            snprintf(spoken + k, sizeof(spoken) - k, PortA11y_Tr("Round trip: about %d ms."), ms);
+        }
+        PortA11y_Say(spoken, 1);
+    }
 }
 
 /* While the game's thread waits for the other side during a session's start: the line, and the picture. */

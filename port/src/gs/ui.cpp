@@ -153,6 +153,10 @@ int Port_NetWatchers(void);                                  // how many watch t
 const char *Port_NetWatcher(int i);                          // ... their names
 }
 static std::atomic<bool> modernMouse;
+void A11yUi_Init(void); int A11yUi_Tabs(void); void A11yUi_Tab(void); // a11y_ui.cpp: the window read aloud, its own tab
+int A11yUi_InRegion(void); // a11y_ui.cpp: the focus is in a region (the bindings table): Circle leaves it, not the window
+void A11yUi_UpstreamEnd(int open); // a11y_ui.cpp: ui_a11y.cpp has read the windows built so far (open: it was on)
+extern "C" const char *PortA11yUi_Banner(const char *text); // a11y_ui.cpp: what is said for a banner line, NULL nothing
 static bool sReady, sOpen;
 static MenuTranslationOption sLanguages[256];
 static int sLanguageCount, sLanguageChoice;
@@ -196,6 +200,7 @@ static void options_category(int category,int tab) {
     options_sound(category<0 ? 2 : 0);
 }
 static constexpr int kOptionsTabCategory[] = {0, 0, 1, 3, 2, 5, 5, 4, 4, 5, 0, 5};
+#endif
 struct OptionsPalette {
     const char *name[3];
     ImU32 accent;
@@ -217,9 +222,9 @@ static int options_palette_index() {
 static ImU32 options_accent(int alpha = 255) {
     return (kOptionsPalettes[options_palette_index()].accent & ~IM_COL32_A_MASK) | (ImU32(alpha) << IM_COL32_A_SHIFT);
 }
-#endif
 static int sCapKind, sCapPlayer, sCapAction;   // waiting for a key (1) or a controller button (2) to bind
 static Uint64 sCapUntil;                       // ... until then: a controller has no button that is not a binding, so the wait ends by itself
+static Uint64 sCapFrom;                        // ... from then (SDL_GetTicksNS): a controller's press from before is not the binding
 static bool sQuit;                             // the question before the game closes is up
 static bool sQuitNo;                           // ... and Esc answered it: no
 static bool sPadHold;                          // the controller does not work the window: a binding is waited for, or its button is still down
@@ -1105,6 +1110,7 @@ int Ui_Init(SDL_Window *window, SDL_GPUDevice *device, void *gl_context, const c
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
+    A11yUi_Init();
     ImGuiIO &io = ImGui::GetIO();
     io.IniFilename = NULL; // no window-layout file next to the game
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad; // (a controller opens it too: START + SELECT)
@@ -1255,6 +1261,13 @@ static void set_open(bool open) {
         }
     }
 #endif
+    if (open && A11yUi_Tabs() && !(Port_Setting("a11y_tour", 0) & 2)) {
+        // The first time the window opens with the reader on: on the Accessibility tab, the last of thirteen, where
+        // the fight's sounds and the blind player profile are (a11y_tour bit 1; the welcome is bit 0, a11y_game.c)
+        sForceTab = 12;
+        Port_SettingSave("a11y_tour", Port_Setting("a11y_tour", 0) | 2);
+        Port_SettingsWrite();
+    }
     sOpen = open;
     sNet = false;
     sCapKind = 0;
@@ -1265,6 +1278,7 @@ static void set_open(bool open) {
 static void capture(int kind, int player, int action) {
     sCapKind = kind; sCapPlayer = player; sCapAction = action; gPortInputCapture = 1;
     sCapUntil = SDL_GetTicks() + (kind==2?5000:15000);
+    sCapFrom = SDL_GetTicksNS();
     sPadHold = true;
 }
 
@@ -1276,6 +1290,7 @@ static bool pad_pressed(ImGuiKey key) {
 
 extern "C" void PortA11y_Say(const char *text, int flags);
 extern "C" const char *PortA11y_Label(const char *label);
+extern "C" void PortA11y_ReadingSet(int menuGuides, int storySubtitles); // a11y_game.c: the UI tab's screen reader rows
 static void say_quit_button(int which, int flags);
 
 int Ui_QuitAsk(void) {
@@ -1827,6 +1842,26 @@ static void bind(int value) {
     PortInput_Save();
 }
 
+static const char *pad_source_name(int src, int player);
+extern "C" void PortA11y_Note(const char *text);
+
+// A binding taken, in the log (and the reader's, a11y_log=1), with the controller it was pressed on (`pad`, an SDL
+// id; -1: a key): for a report of a button that does not do what it was set to (gs_input.c logs each controller's
+// mapping as it is opened).
+static void bound_note(int pad, int value) {
+    char line[256];
+    const char *what = sCapAction < PORT_ACTIONS ? PortInput_ActionLabel(sCapAction) : sCapAction == PORT_ACTIONS ? "Open this window" : "Open online chat";
+    const char *name = pad < 0 ? NULL : SDL_GetGamepadNameForID((SDL_JoystickID)pad);
+    if (pad < 0) {
+        snprintf(line, sizeof(line), "controls: player %d, %s: key %s (%d)", sCapPlayer + 1, what, SDL_GetScancodeName((SDL_Scancode)value), value);
+    } else {
+        snprintf(line, sizeof(line), "controls: player %d, %s: %s (%d), pressed on \"%s\"", sCapPlayer + 1, what, pad_source_name(value, sCapPlayer), value,
+                 name != NULL ? name : "?");
+    }
+    fprintf(stderr, "bt3: %s\n", line);
+    PortA11y_Note(line);
+}
+
 static bool chat_can_open(void) {
     return sReady && !sOpen && !sQuit && PortChat_Enabled() && Port_NetActive() && !Port_NetSpectating();
 }
@@ -1886,6 +1921,17 @@ int Ui_Event(const SDL_Event *ev) {
     }
     if (!sOpen && !sQuit && !sChat && PortInput_TboEvent(ev)) { // typed on a keypad of Tenkaichi Budokai Online
         return 1;
+    }
+    if (PortInput_Learning()) { // a controller is being set up (gs_input.c): Escape stops it; its presses are its own
+        if (ev->type == SDL_EVENT_KEY_DOWN && ev->key.scancode == SDL_SCANCODE_ESCAPE) {
+            if (!ev->key.repeat) {
+                PortInput_LearnStop();
+            }
+            return 1;
+        }
+        if (ev->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || ev->type == SDL_EVENT_GAMEPAD_BUTTON_UP || ev->type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
+            return 1;
+        }
     }
     if (sQuit && PortQuit_Active()) { // game dialog: keyboard and controller operate its native Yes / No plates
         if (ev->type == SDL_EVENT_KEY_DOWN && !ev->key.repeat) {
@@ -1953,20 +1999,38 @@ int Ui_Event(const SDL_Event *ev) {
     }
     if (sCapKind != 0) { // the next key or button is the binding; Esc leaves it as it was, Delete clears it
         bool done = false;
-        if (ev->type == SDL_EVENT_KEY_DOWN) {
+        // A controller's press from before the wait began is not the binding: the row was chosen with the controller
+        // from the state of its buttons, and the event of that press (Cross / A) can come in a round later, when the
+        // events were pumped in between (Low input lag: plat_stub.c, PortInput_Fresh); it was taken as the new binding.
+        bool old = (ev->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || ev->type == SDL_EVENT_GAMEPAD_AXIS_MOTION) && ev->common.timestamp < sCapFrom;
+        if (ev->type == SDL_EVENT_KEY_DOWN && (ev->key.repeat || ev->key.scancode == SDL_SCANCODE_UNKNOWN)) {
+            // (the key that chose the row, still held; a key of no code, which no row can hold: Windows gives some
+            // presses that are not a keyboard's to the window so)
+        } else if (ev->type == SDL_EVENT_KEY_DOWN) {
             if (ev->key.scancode == SDL_SCANCODE_DELETE || ev->key.scancode == SDL_SCANCODE_BACKSPACE) {
                 bind(sCapKind == 1 ? 0 : -1);
             } else if (ev->key.scancode != SDL_SCANCODE_ESCAPE && sCapKind == 1) {
                 bind((int)ev->key.scancode);
+                bound_note(-1, (int)ev->key.scancode);
             }
             done = ev->key.scancode == SDL_SCANCODE_ESCAPE || ev->key.scancode == SDL_SCANCODE_DELETE ||
                    ev->key.scancode == SDL_SCANCODE_BACKSPACE || sCapKind == 1;
+        } else if (old) {
+        } else if (sCapKind == 1 && ev->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+            // A key is awaited and a controller's button is pressed: the keyboard's cell, the first of each row, was
+            // chosen with the controller. The key stays as it was (the wait had no end, and the next key touched,
+            // whichever, became the binding), and the press is not also the window's (sPadHold: it would choose the
+            // cell again).
+            sPadHold = true;
+            done = true;
         } else if (sCapKind == 2 && ev->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
             bind((int)ev->gbutton.button);
+            bound_note((int)ev->gbutton.which, (int)ev->gbutton.button);
             done = true;
         } else if (sCapKind == 2 && ev->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && ev->gaxis.value > 20000 &&
                    (ev->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || ev->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {
             bind(ev->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? PORT_PAD_LT : PORT_PAD_RT);
+            bound_note((int)ev->gaxis.which, ev->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? PORT_PAD_LT : PORT_PAD_RT);
             done = true;
         }
         if (sCapKind==1 && ev->type==SDL_EVENT_GAMEPAD_BUTTON_DOWN && ev->gbutton.button==SDL_GAMEPAD_BUTTON_EAST) {
@@ -3036,9 +3100,31 @@ static void ui_tab(PortVideo &v) {
                               "Your own: a folder \"bars\" next to the game with trim.png (the strip along the\n"
                               "picture, kept in proportion) and fill.png (stretched over the rest). Read at start."));
     }
+    // the screen reader (a11y_game.c): which of the lines a voice also says it reads, taken at once
+    ImGui::Separator();
+    bool guides = Port_Setting("a11y_menu_guides", 1) != 0;
+    bool story = Port_Setting("a11y_story_subtitles", 1) != 0;
+    ImGui::BeginDisabled(Port_Setting("a11y_subtitles", 1) == 0); // (the Accessibility tab turned all of them off)
+    if (ImGui::Checkbox("Screen reader: read the menu voice lines", &guides)) {
+        Port_SettingSave("a11y_menu_guides", guides);
+        Port_SettingsWrite();
+        PortA11y_ReadingSet(guides, story);
+    }
+    ImGui::SetItemTooltip("The lines the menus' voice says as the cursor moves (\"In the World Tour mode, ...\").\n"
+                          "Off: they are left to the voice.");
+    if (ImGui::Checkbox("Screen reader: read the story and fight voice lines", &story)) {
+        Port_SettingSave("a11y_story_subtitles", story);
+        Port_SettingsWrite();
+        PortA11y_ReadingSet(guides, story);
+    }
+    ImGui::SetItemTooltip("The lines a voice says in a fight: the story's scenes and the fighters' talk.\n"
+                          "Off: they are left to the voice.");
+    ImGui::EndDisabled();
 }
 
 extern "C" int gPortMusicFollows; // snd_adx.c: 1 = looping music is sped up or slowed down with the game
+extern "C" int gPortStereoStreams; // snd_adx.c: 1 = a stereo song the game pans to one place keeps its two sides
+extern "C" int Port_StereoStreams(void); // (the setting, read the first time)
 
 #include "voice_ui.inc"
 extern "C" int Port_TitleEventPath(int asset, int japanese, char *path, int size);
@@ -3479,6 +3565,7 @@ static bool controls_choice(const char *name,bool selected,float width) {
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered,selected?options_accent():IM_COL32(72,119,151,200));
     ImGui::PushStyleColor(ImGuiCol_Text,selected?IM_COL32(14,22,34,255):IM_COL32(240,246,252,255));
     bool pressed=ImGui::Button(name,ImVec2(width,ImGui::GetFrameHeight()*1.12f));
+    UiA11y_Radio(selected); // BT3 a11y: which one is chosen is only a colour
     ImGui::PopStyleColor(3);
     return pressed;
 }
@@ -3492,8 +3579,10 @@ static void controls_tab(void) {
     const float half=(width-gap)*.5f;
     const char *groups[]={controls_text("Botones","Buttons","Botões"),controls_text("Movimiento","Movement","Movimento"),
         controls_text("Atajos","Shortcuts","Atalhos"),controls_text("Ajustes","Tuning","Ajustes")};
+#ifdef BT4_SETTINGS_REDESIGN
     if(!padIndex && pad_pressed(ImGuiKey_GamepadFaceUp)) {player=1-player; padEnter=true;}
     if(!padIndex && pad_pressed(ImGuiKey_GamepadFaceLeft)) {group=(group+1)%4; padEnter=true;}
+#endif
     if(controls_choice(f1_text("Player 1"),!player,half))player=0;
     ImGui::SameLine();
     if(controls_choice(f1_text("Player 2"),player,-FLT_MIN))player=1;
@@ -3529,6 +3618,21 @@ static void controls_tab(void) {
     if(ImGui::Button(scan)){
         PortInput_Rescan();
         refreshed=SDL_GetTicks()+1800;
+    }
+    // A controller the game does not know, or knows wrongly: its parts asked for one by one, by voice (gs_input.c)
+    if (ImGui::Button(PortInput_Learning() ? "Stop setting up (Esc)###learn" : "Set up a controller###learn")) { // (one id: the focus stays)
+        if (PortInput_Learning()) {
+            PortInput_LearnStop();
+        } else {
+            PortInput_LearnStart();
+        }
+    }
+    ImGui::SetItemTooltip("For a controller whose buttons do not work, or do not do what they say: press any button on it,\n"
+                          "then each button and stick as the screen reader (and this line) asks for it. A part it does not\n"
+                          "have: wait ten seconds. Kept in gamecontrollerdb_own.txt for the next times.");
+    if (PortInput_LearnStatus()[0] != '\0') {
+        ImGui::SameLine();
+        ImGui::TextWrapped("%s", PortInput_LearnStatus());
     }
     if(refreshed>SDL_GetTicks()) ImGui::TextWrapped("%s",controls_text("Buscando mandos…","Scanning controllers…","Buscando controles…"));
     ImGui::Spacing();
@@ -3745,10 +3849,10 @@ static void build(void) {
         gPortInputCapture = 0;
     }
 #ifndef BT4_SETTINGS_REDESIGN
-    if (pad_pressed(ImGuiKey_GamepadFaceRight)) open=false;
+    if (pad_pressed(ImGuiKey_GamepadFaceRight) && !A11yUi_InRegion()) open=false;
     if (sForceTab < 0 && (pad_pressed(ImGuiKey_GamepadL1) || pad_pressed(ImGuiKey_GamepadR1))) {
-        const int step = ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) ? 11 : 1;
-        sForceTab = (sTab + step) % 12;
+        const int step = ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) ? 11 + A11yUi_Tabs() : 1;
+        sForceTab = (sTab + step) % (12 + A11yUi_Tabs());
         sPadTab = true;
     }
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
@@ -3880,6 +3984,7 @@ static void build(void) {
                     ImGui::EndTabItem();
                 }
             }
+            if (A11yUi_Tabs() && tab("Accessibility", 12)) { A11yUi_Tab(); ImGui::EndTabItem(); }
             ImGuiTabBar *bar=ImGui::GetCurrentContext()->CurrentTabBar;
             if(bar && bar->WidthAllTabsIdeal>bar->BarRect.GetWidth()+0.5f){
                 ImGuiWindow *parent=ImGui::GetCurrentWindow()->ParentWindow;
@@ -3951,15 +4056,25 @@ void Ui_DrawAgain(SDL_GPUCommandBuffer *cmd, SDL_GPUTexture *target) {
 static char sNotice[256];
 static Uint64 sNoticeUntil;
 static volatile int sNoticeNew;
+static volatile int sNoticeQuiet; // the screen reader does not read it (a11y_ui.cpp reads the window "##notice" only)
 
 static void set_notice(const char *text, Uint64 ms) { // (from this thread: shown at once, for `ms`)
     SDL_strlcpy(sNotice, text, sizeof(sNotice));
     sNoticeUntil = SDL_GetTicks() + ms;
+    if (sNotice[0] != '\0') PortA11y_Say(PortA11y_Label(sNotice), 0);
 }
 
 extern "C" void Port_UiNotice(const char *text) {
     SDL_strlcpy(sNotice, text != NULL ? text : "", sizeof(sNotice));
+    sNoticeQuiet = 0;
     sNoticeNew = 1;
+}
+
+// The same for a notice whose news the screen reader gives once elsewhere (gs/net.c: the rival found while training,
+// which the match's banner says with the rival's name).
+extern "C" void Port_UiNoticeQuiet(const char *text) {
+    Port_UiNotice(text);
+    sNoticeQuiet = 1;
 }
 
 // A line in the middle of the screen, the picture behind it dimmed, while the game's thread waits inside a blank
@@ -4029,6 +4144,10 @@ extern "C" void Port_UiEncounter(const char *localName,const char *rivalName,con
 }
 extern "C" void Port_UiBanner(const char *text, int ms) {
     std::lock_guard<std::mutex> guard(sBannerLock);
+    if (text != nullptr && strcmp(sBanner.text, PortOnline_Text(text)) != 0) { // BT3 a11y: said once, in the reader's language
+        const char *said = PortA11yUi_Banner(text);
+        if (said != nullptr) PortA11y_Say(said, 1);
+    }
     if (text != nullptr || ms <= 0) sBanner={};
     if (text != nullptr) {
         SDL_strlcpy(sBanner.text, PortOnline_Text(text), sizeof(sBanner.text));
@@ -4164,6 +4283,11 @@ static void tag_encounter_draw() {
 static Uint64 sSaveFrom, sSaveEnd; // (0: not shown; the end, 0 while it saves)
 extern "C" void Port_UiSaving(int state) {
     sSaving = state;
+}
+
+// The save loaded at start by quick saving, which shows no page: said, as "Load successful" was read from it.
+extern "C" void Port_UiLoaded(void) {
+    PortA11y_Say(PortA11y_Label("Save loaded"), 0);
 }
 
 static bool save_icon_on(Uint64 now) {
@@ -4636,6 +4760,7 @@ static bool frame_build(void) {
     if (sNoticeNew) { // (set from the game's side: the time starts when it is first drawn)
         sNoticeNew = 0;
         sNoticeUntil = SDL_GetTicks() + 6000;
+        if (!sNoticeQuiet && sNotice[0] != '\0') PortA11y_Say(PortA11y_Label(sNotice), 0); // BT3 a11y (drawn without a window)
         notice = sNotice[0] != '\0';
     }
     // the name of a stage added from outside the disc, over the stage select (a strip of pre-rendered names)
@@ -4714,7 +4839,9 @@ static bool frame_build(void) {
     int demo=demoTick.load();
     if(demo>0 && demo<=260){
         if(demo==64 || demo==243)Ui_Toggle();
+#ifdef BT4_SETTINGS_REDESIGN
         if(demo==103)options_category(3,3);
+#endif
         if(demo==190)fprintf(stderr,"demo checkbox=%d open=%d tab=%d\n",Port_Setting("arena_select",0),sOpen,sTab);
     }
     if(demo>0 && demo<4000)++demoTick;
@@ -4753,8 +4880,8 @@ static bool frame_build(void) {
         sPadHold = held;
     }
     // (the button that becomes the binding would also press the row it is bound in; while a chat line is typed the
-    // controller is the game's)
-    if (sPadHold || (sChat && !sOpen)) {
+    // controller is the game's; while a controller is set up, its presses are the setup's)
+    if (sPadHold || (sChat && !sOpen) || PortInput_Learning()) {
         ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
     } else {
         ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
@@ -4845,6 +4972,7 @@ static bool frame_build(void) {
         }
     }
     UiA11y_End(); // (what the window's focus is on, said; the windows after this one are not read)
+    A11yUi_UpstreamEnd(sReady && sOpen && !sQuit); // BT3 a11y: the notice after it is read by a11y_ui.cpp
     if (sQuit && PortQuit_Failed()) {
         build_quit();
     }

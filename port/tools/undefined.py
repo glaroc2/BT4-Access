@@ -279,7 +279,7 @@ def main():
         if f.name in ("imgui_impl_dx9.cpp", "imgui_impl_dx11.cpp") and not WIN:
             continue
         o = OBJ / ("cxx_" + f.stem + ".o")
-        if f.parent == imgui and o.exists() and o.stat().st_mtime > f.stat().st_mtime:
+        if f.parent == imgui and o.exists() and o.stat().st_mtime > max(f.stat().st_mtime, pathlib.Path(__file__).stat().st_mtime):
             objs.append(str(o))
             continue
         r = run(["g++", "-m32", "-std=c++17", "-c", "-O2", "-g", "-fno-pic", "-msse2", "-mfpmath=sse", "-fexceptions" if f.name == "zw_workshop_cloud.cpp" else "-fno-exceptions",

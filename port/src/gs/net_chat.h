@@ -30,6 +30,8 @@ void PortChat_Reset(void);          /* clears all lines, outbox, and sequence tr
 int PortChat_Clean(const char *in, int len, char *out); /* out has CHAT_TEXT + 1 bytes */
 const char *PortChat_Filter(const char *text); /* returns text or a static replacement */
 const char *PortChat_ReportReason(const char *text); /* NULL when the line is ordinary chat */
+int PortChat_Read(void);            /* setting "a11y_chat" (on by default): the screen reader says the other player's lines */
+void PortChat_ReadSet(int on);
 
 /* The connection (game thread, net.c). */
 int PortChat_Outgoing(uint32_t nowMs, uint32_t *seq, char *text); /* a line due to be sent now: its length, -1 = none */
