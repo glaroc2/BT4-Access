@@ -3822,7 +3822,7 @@ void PortA11y_StreamStart(const char *path) {
     char note[64];
     int id;
 
-    if (!sOn || gPortResim || path == NULL || (dir = strstr(path, "pzs3us2/")) == NULL ||
+    if (!sOn || gPortResim || path == NULL || (dir = strstr(path, "pzs4us2/")) == NULL ||
         sscanf(dir + 8, "%d.bin", &id) != 1) {
         return;
     }
