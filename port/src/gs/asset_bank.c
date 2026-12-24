@@ -14,6 +14,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <io.h>
+#include <fcntl.h>
 #define bank_seek _fseeki64
 #define bank_tell _ftelli64
 #else
@@ -204,6 +205,43 @@ uint8_t *Port_BankLoad(const char *path, long *size) {
     return out;
 }
 
+/* A nameless temporary file. Not the C library's own on Windows: msvcrt.dll's tmpfile, which the release's compiler
+   links, makes it in the root of the drive, where a player without administrator rights may not write. Every streamed
+   sound (the voices of the story, the music) is read through one, so none of them played. */
+static FILE *bank_scratch(void) {
+#ifdef _WIN32
+    static volatile LONG made;
+    WCHAR folder[MAX_PATH + 1], path[MAX_PATH + 64];
+    DWORD n = GetTempPathW(MAX_PATH + 1, folder);
+    int tries;
+
+    if (n == 0 || n > MAX_PATH) return NULL;
+    for (tries = 0; tries < 16; tries++) {
+        HANDLE h;
+        int fd;
+        FILE *file;
+        wsprintfW(path, L"%lsbt4-%lx-%lx.tmp", folder, GetCurrentProcessId(), InterlockedIncrement(&made));
+        h = CreateFileW(path, GENERIC_READ | GENERIC_WRITE | DELETE, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, CREATE_NEW,
+                        FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL);
+        if (h == INVALID_HANDLE_VALUE) {
+            if (GetLastError() == ERROR_FILE_EXISTS) continue; /* (left by a crash) */
+            return NULL;
+        }
+        fd = _open_osfhandle((intptr_t)h, _O_RDWR | _O_BINARY);
+        if (fd < 0) {
+            CloseHandle(h);
+            return NULL;
+        }
+        file = _fdopen(fd, "w+b");
+        if (file == NULL) _close(fd);
+        return file;
+    }
+    return NULL;
+#else
+    return tmpfile();
+#endif
+}
+
 /* For the few legacy APIs that require a real FILE rather than a buffer. */
 FILE *Port_BankFopen(const char *path, const char *mode) {
     FILE *file = fopen(path, mode);
@@ -213,7 +251,7 @@ FILE *Port_BankFopen(const char *path, const char *mode) {
     if (file || strcmp(mode, "rb")) return file;
     data = Port_BankLoad(path, &size);
     if (!data) return NULL;
-    file = tmpfile();
+    file = bank_scratch();
     if (file && (fwrite(data, 1, (size_t)size, file) != (size_t)size || fseek(file, 0, SEEK_SET))) {
         fclose(file);
         file = NULL;

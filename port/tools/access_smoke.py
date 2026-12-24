@@ -15,6 +15,8 @@ need = ["BT4decomp.exe", "BT4decomp.dat", "BT4decomp-setup.exe", "SDL3.dll", "pr
 missing = [n for n in need if "BT4decomp/" + n not in names]
 assert not missing, f"missing: {missing}"
 assert not [n for n in names if n.lower().endswith(".iso") or "/gamedata/" in n.lower()], "game data in the package"
+# This machine is run as administrator, where tmpfile works: its name must not be there at all (gs/asset_bank.c says why).
+assert b"tmpfile" not in (folder / "BT4decomp/BT4decomp.exe").read_bytes(), "the game uses tmpfile: no voices without administrator rights"
 log = folder / "speech.txt"
 env = {k: v for k, v in os.environ.items() if not k.startswith(("BT3_", "BT4_"))}
 env.update(BT4_RENDER_TEST="1", BT4_SETUP_UI_LANGUAGE="en", BT3_A11Y_LOG=str(log), BT3_SETUP_QUIT="200", SDL_AUDIO_DRIVER="dummy")
