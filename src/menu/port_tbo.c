@@ -3341,7 +3341,15 @@ static void Tb_TagOptionsPlate(s32 cursor,s32 rows){
     }
 }
 
+/* The chosen row as drawn, label and value, for Tb_Speak; and the page it was drawn on. */
+static char sTagRowSaid[160];
+static s32 sTagRowMode = -1;
 static void Tb_TagOptionText(s32 row,s32 selected,char *label,char *value){
+    if(selected){
+        Ps_Copy(sTagRowSaid,(char *)PortA11y_TboSaid(label),160);
+        if(value[0]){Ps_Cat(sTagRowSaid,", ",160);Ps_Cat(sTagRowSaid,(char *)PortA11y_TboSaid(value),160);}
+        sTagRowMode=sTb->mode;
+    }
     f32 left=Tb_TagDetailLeft(),right=Tb_TagDetailRight(),y=Tb_TagOptionsY(row)+(Tb_TagCompactLocal()?12.0f:13.0f);
     f32 width=right-left-59.0f;
     f32 labelWidth=value[0]?width*.57f:width,valueWidth=width-labelWidth;
@@ -6099,6 +6107,7 @@ static void Tb_Speak(void) {
         mode = -1;
         typed[0] = 0;
         prompts = -1;
+        sTagRowMode = -1;
     }
     focus[0] = 0;
     now[0] = 0;
@@ -6203,6 +6212,23 @@ static void Tb_Speak(void) {
         Ps_Copy(focus, TB_SAID("Name: "), 160);
         Ps_Cat(focus, (char *)Port_NetNameGet(), 160);
         break;
+    }
+    {   /* the pages of rows with values (Tag Team's): the row as drawn, once this page has drawn one */
+        static s32 waited;
+
+        if (sTb->mode == TB_TAG || sTb->mode == TB_TAG_SHARED || sTb->mode == TB_TAG_OPTIONS || sTb->mode == TB_TAG_HEALTH ||
+            sTb->mode == TB_TAG_FUSION || sTb->mode == TB_TAG_RECOVERY || sTb->mode == TB_OPEN_ROOMS) {
+            if (sTagRowMode == sTb->mode) {
+                Ps_Copy(focus, sTagRowSaid, 160);
+                waited = 0;
+            } else if (++waited < 10) {
+                sTbSaying = 0;
+                return;
+            }
+        } else {
+            waited = 0;
+            sTagRowMode = -1;
+        }
     }
     if (sTb->mode != mode) {
         static char line[224];

@@ -255,12 +255,12 @@ extern void PortA11y_Say(const char *text, int flags); /* a11y.c */
 void PortA11y_TboPrompt(int kind, const char *label) {
     extern void PortA11y_Note(const char *text);
     /* a prompt's kind -> gs_input.c's action: cross, square, triangle, (left and right), circle, -, -, START */
-    static const int kAction[8] = {4, 6, 7, -1, 5, -1, -1, 14};
+    static const int kAction[10] = {4, 6, 7, -1, 5, 11, 10, 14, 9, 8}; /* (5..9: R2, L2, START, R1, L1) */
     const char *button;
     char part[200];
     size_t n = strlen(sTboHint);
 
-    if (label == NULL || label[0] == '\0' || kind < 0 || kind > 7) {
+    if (label == NULL || label[0] == '\0' || kind < 0 || kind > 9) {
         return;
     }
     button = kind == 3 ? PortA11y_TrSense(NULL, "Left and right") : kAction[kind] >= 0 ? PortA11y_ActionName(0, kAction[kind]) : NULL;

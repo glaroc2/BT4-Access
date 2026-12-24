@@ -1999,7 +1999,7 @@ static void stage_pick(A11yCharStage GAME_PTR st, int GAME_PTR bgmIds, int bgmCo
         state = -1;
         return;
     }
-    if (bgmIds == NULL || bgmCount < 1 || bgmCount > 64) {
+    if (bgmIds == NULL || bgmCount < 1 || bgmCount > 512) { /* (BT4 has some ninety songs, and the player adds more) */
         return;
     }
     if (!open) {
@@ -3570,6 +3570,14 @@ static void btl_menu_item(char *out, int cap, A11yBtlMenu GAME_PTR m, int i) {
             const uint16_t *shown = UiText_TranslateString(str); /* (as Font_Print does: col_c.c) */
 
             PortA11y_Utf8(out, cap, shown != NULL ? shown : str);
+        }
+    }
+    if (n >= 0x6FF9 && n < 0x7300) { /* the port's own rows (Hide HUD, Training Settings, a lobby's) */
+        extern uint16_t GAME_PTR BtlMenu_GetItemText(int n); /* hud_0_b.c */
+        const uint16_t *str = (const uint16_t *)BtlMenu_GetItemText(n);
+
+        if (str != NULL) {
+            PortA11y_Utf8(out, cap, str);
         }
     }
     if (out[0] == '\0') {

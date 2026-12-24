@@ -234,6 +234,16 @@ void Mm_PromptsText(f32 rise);
 #define MX_W 1376.0f
 #define MX_H 768.0f
 #define MX_WHITE 0 /* the letters' colours */
+/* the screen reader's (port/src/a11y_mx.c): what the kit draws */
+extern void PortA11y_MxText(f32 x, f32 cy, const char *s);
+extern void PortA11y_MxLit(s32 kind, f32 x0, f32 y0, f32 x1, f32 y1);
+extern void PortA11y_MxHeading(const char *s);
+extern void PortA11y_MxTalk(const char *s);
+extern void PortA11y_MxNote(const char *s);
+extern void PortA11y_MxAsk(const char *question, const char *more);
+extern void PortA11y_MxFocus(const char *s, const char *value);
+extern void PortA11y_MxPrompt(s32 kind, const char *label);
+extern void PortA11y_MxFrame(s32 start);
 #define MX_GOLD 1
 #define MX_LAV 2
 #define MX_CYAN 3

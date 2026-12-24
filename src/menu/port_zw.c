@@ -988,6 +988,7 @@ static ZwPrompt sPrompt[ZW_PROMPT_MAX];
 static s32 sPromptCount;
 
 static void Zw_Prompt(s32 kind, char *label) {
+    PortA11y_MxPrompt(kind, label);
     if (sPromptCount < ZW_PROMPT_MAX) {
         sPrompt[sPromptCount].kind = kind;
         sPrompt[sPromptCount].label = label;
@@ -1008,6 +1009,7 @@ static void Zw_Talk(char *line) {
     }
     PortZw_TranslateCopy(line, localized, sizeof(localized));
     line = localized;
+    PortA11y_MxTalk(line);
     { /* (a line wider than the box: in two or three smaller lines - one that long is not drawn at all) */
         static char last[200];
         static char wrapped[3][64];
@@ -1593,6 +1595,7 @@ static void Ask_Draw(void) {
     s32 n = Ask_Count();
     s32 k;
 
+    PortA11y_MxAsk(Ask_Text(), Ask_Sub());
     Mx_Rect(0.0f, 0.0f, MX_W, MX_H, Mx_Rgba(0, 0, 24, (s32)(0x48 * pop)), Mx_Rgba(0, 0, 24, (s32)(0x48 * pop)));
     Mx_Box(ZW_WINDOW, cx - hw, cy - hh, cx + hw, cy + hh, 26.0f, (s32)(128.0f * pop));
     Mx_Fit(ZW_HALO, cx, cy - hh + 6.0f + 3.0f * Zw_Beat(60), 54.0f, (s32)(128.0f * pop));
@@ -2150,6 +2153,7 @@ static void Wk_Draw(void) {
             Mx_TextA(x0 + 43, y0 + 22, "FAVORITE", 11.0f, 56.0f, MX_DARK, 1, alpha);
         }
         if (selected) {
+            PortA11y_MxLit(0, x0, y0 + 14, x0 + WK_W, y0 + WK_H);
             Mx_Frame(x0 - 2, y0 - 2, x0 + WK_W + 2, y0 + WK_H + 2, 3.0f,
                      Mx_Rgba(255, 218, 108, (s32)(in * (108.0f + 20.0f * Zw_Beat(48)))));
         }
@@ -2504,6 +2508,7 @@ static void Wk_UploadDraw(void) {
         Mx_Bar(on ? ZW_PILL : ZW_PILL_STEEL, x0, y0, x0 + 170.0f, y0 + 34.0f, 0x80);
         Mx_Text(x0 + 85.0f, y0 + 17.0f, kWkTag[i], 15.0f, 154.0f, on ? MX_DARK : MX_WHITE, 1);
         if (sZw->wkUpCur == 1 + i) {
+            PortA11y_MxFocus(kWkTag[i], on ? "On" : "Off");
             Mx_Frame(x0 - 3.0f, y0 - 3.0f, x0 + 173.0f, y0 + 37.0f, 3.0f, Mx_Rgba(255, 210, 80, 0x80));
         }
     }
@@ -4293,6 +4298,15 @@ static void Pk_Draw(void) {
         PortZw_Format(line, sizeof(line), "for %s", sZw->pickRow->label);
         Mx_Bar(ZW_PILL, 790.0f, 118.0f, 1060.0f, 154.0f, a);
         Mx_TextA(925.0f, 136.0f, line, 18.0f, 250.0f, MX_DARK, 1, a);
+    }
+    if (sZw->pickStage == 0) {
+        char cos[32];
+
+        cos[0] = 0;
+        if (side && sZw->pickCos > 0) {
+            PortZw_Format(cos, sizeof(cos), "Costume %d", (int)sZw->pickCos);
+        }
+        PortA11y_MxFocus(sZw->pickCur == -2 ? "None" : Zw_Name(Pk_Chara(sZw->pickCur)), cos);
     }
     for (i = 0; i < PK_COLS * PK_ROWS; i++) {
         s32 c = (sZw->pickTop + i / PK_COLS) * PK_COLS + i % PK_COLS;
@@ -10104,6 +10118,7 @@ static void Zw_EditorAudit(void) {
 }
 
 s32 PortZw_Run(void) {
+    PortA11y_MxFrame(1);
     PortZw_LanguageBegin(1);
     sZwLanguageOpen=0;
     Zw_Init();

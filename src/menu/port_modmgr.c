@@ -3077,6 +3077,7 @@ s32 PortModMgr_Run(void) {
     s32 testChara = 0;
     s32 testCostume = 0;
 
+    PortA11y_MxFrame(1);
     PortZw_LanguageBegin(1);
     Mm_Init();
     Port_EscQuit(0); /* Esc is "back" in here, not the end of the game */

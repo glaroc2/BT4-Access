@@ -133,6 +133,9 @@ void Mx_Pic(s32 id, f32 x0, f32 y0, f32 x1, f32 y1, s32 alpha) {
 void Mx_Fit(s32 id, f32 cx, f32 cy, f32 h, s32 alpha) {
     f32 w = Mx_LenX(h * Pic_W(id) / Pic_H(id));
 
+    if (id == ZW_KEY_SEL) {
+        PortA11y_MxLit(0, cx - 8.0f, cy - 8.0f, cx + 8.0f, cy + 8.0f);
+    }
     h = Mx_LenY(h);
     Mx_Pic(id, cx - w * 0.5f, cy - h * 0.5f, cx + w * 0.5f, cy + h * 0.5f, alpha);
 }
@@ -143,6 +146,9 @@ void Mx_BarTint(s32 id, f32 x0, f32 y0, f32 x1, f32 y1, u32 tint, s32 alpha) {
     f32 cu = c / Pic_W(id);
     f32 cap = Mx_SameX(y1 - y0) * c / Pic_H(id);
 
+    if (id == ZW_BAR_SEL || id == ZW_PILL || id == MM_TAB_SEL || id == ZW_FIELD) {
+        PortA11y_MxLit(id == ZW_BAR_SEL ? 0 : id == ZW_FIELD ? 2 : 1, x0, y0, x1, y1);
+    }
     if (cap * 2.0f > x1 - x0) {
         cap = (x1 - x0) * 0.5f;
     }
@@ -309,6 +315,7 @@ static void Mx_TextLine(f32 x, f32 cy, char *s, f32 cap, f32 width, u32 top, u32
     if (s == NULL || s[0] == 0 || alpha <= 0) {
         return;
     }
+    PortA11y_MxText(x, cy, s);
     id = literal ? PortTbo_TextIdLiteral(s, MX_KIND_LINE) : PortTbo_TextId(s, MX_KIND_LINE);
     if (id < 0) return;
     cap *= MX_TEXT_K;
@@ -363,6 +370,7 @@ void Mx_Heading(f32 x, f32 cy, char *s, f32 cap, f32 width, s32 align) {
     f32 y0;
     s32 id;
 
+    PortA11y_MxHeading(s);
     if (s == NULL || s[0] == 0 || (id = PortTbo_TextId(s, MX_KIND_HEADING)) < 0) {
         return;
     }
@@ -676,10 +684,12 @@ static char *sPromptLabel[MX_PROMPTS];
 static s32 sPromptCount;
 
 void Mm_PromptReset(void) {
+    PortA11y_MxFrame(0);
     sPromptCount = 0;
 }
 
 void Mm_Prompt(s32 kind, char *label) {
+    PortA11y_MxPrompt(kind, label);
     if (sPromptCount < MX_PROMPTS) {
         sPromptKind[sPromptCount] = kind;
         sPromptLabel[sPromptCount++] = label;
@@ -952,6 +962,7 @@ void Mx_Note(char *line, s32 left, f32 y) {
     if (left <= 0 || line[0] == 0) {
         return;
     }
+    PortA11y_MxNote(line);
     w = Mx_TextW(line, 24.0f) + 70.0f;
     if (w > 1200.0f) {
         w = 1200.0f;
@@ -1323,6 +1334,7 @@ void Mx_Window(f32 x0, f32 y0, f32 x1, f32 y1) {
 /* A row of a list: teal, or gold when it is the cursor's. */
 void Mx_Row(f32 x0, f32 y0, f32 x1, f32 y1, s32 sel, s32 alpha) {
     if (sel) {
+        PortA11y_MxLit(0, x0, y0, x1, y1);
         Mx_Box(MM_BAR_SEL, x0 - 4.0f, y0 - 3.0f, x1 + 4.0f, y1 + 3.0f, (y1 - y0) * 0.36f, alpha);
     } else {
         Mx_Box(MM_BAR, x0, y0, x1, y1, (y1 - y0) * 0.36f, alpha);

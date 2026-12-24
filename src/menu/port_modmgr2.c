@@ -3163,6 +3163,7 @@ static void Mg_Draw(ModGrid *g, f32 in, f32 art) {
         f32 x0 = g->curX - MG_W * 0.5f;
         f32 y0 = g->curY - MG_H * 0.5f;
 
+        PortA11y_MxLit(0, x0, y0, x0 + MG_W, y0 + MG_H);
         Mx_Frame(x0 - 2.0f, y0 - 2.0f, x0 + MG_W + 2.0f, y0 + MG_H + 2.0f, 3.0f, Mx_Rgba(0xFF, 0xE0, 0x50, 0x80));
         Mx_Brackets(x0 - 12.0f - b, y0 - 12.0f - b, x0 + MG_W + 12.0f + b, y0 + MG_H + 12.0f + b, 26.0f, 6.0f, Mx_Rgba(0xFF, 0xD8, 0x30, 0x80));
         Mx_TextC(x0 + 8.0f, y0 + 14.0f, "1P", 28.0f, 0.0f, Mx_Rgba(0xFF, 0x70, 0x40, 0x80), Mx_Rgba(0xD0, 0x20, 0x10, 0x80), Mx_Rgba(0xFF, 0xE8, 0x80, 0x80), 0, 0x80);
