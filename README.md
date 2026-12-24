@@ -1,4 +1,4 @@
-> **This is BT4 Access, an unofficial fork that adds a screen reader for blind players.** What it reads, how to build it and who made it: [ACCESSIBILITY.md](ACCESSIBILITY.md). There is no ready-made download of this version yet; the download links below are for the official version, without these changes.
+> **This is BT4 Access, an unofficial fork that adds a screen reader for blind players.** **[Download BT4 Access for Windows](https://github.com/glaroc2/BT4-Access/releases/latest)**. What it reads and who made it: [ACCESSIBILITY.md](ACCESSIBILITY.md). The other download links below are for the official version, without the screen reader.
 
 <div align="center">
 

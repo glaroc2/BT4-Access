@@ -2,7 +2,7 @@
 
 This is a fork of [BT4decomp](https://github.com/NauTaro/DBZ-BT4-Tag-Team-Decomp) that blind players can play from the title screen to an online match. It is unofficial: please report problems with it here, not to the BT4decomp team. It is based on BT4decomp 0.1.40.0 R5 2.1 (tag `v0.1.40.0-R5.4`).
 
-There is no ready-made download yet. This page is for people who can build the game from source.
+**[Download it for Windows](https://github.com/glaroc2/BT4-Access/releases/latest)**: the steps are on that page. You need your own BT4 B14 Rev2 disc image.
 
 ## What is read aloud
 

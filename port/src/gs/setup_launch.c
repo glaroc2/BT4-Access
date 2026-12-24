@@ -25,7 +25,7 @@ int Port_OpenSetup(void) {
     SDL_Environment *env;
     SDL_Process *proc;
 
-    static const char *const kNotForPlayers[] = {"BT3_FROM_SETUP", "BT3_DEMO", "BT3_DATA", "BT3_REPLAY", "BT3_PAD_PLAY",
+    static const char *const kNotForPlayers[] = {"BT3_FROM_SETUP", "BT3_DEMO", "BT3_REPLAY", "BT3_PAD_PLAY",
                                                  "BT3_SIGN_TEST", "BT3_SHOT", "BT3_HASH", "BT3_SYNCTEST"};
     const char *gs = getenv("BT3_GS");
     size_t i;
@@ -49,6 +49,12 @@ int Port_OpenSetup(void) {
     }
     props = SDL_CreateProperties();
     env = SDL_CreateEnvironment(true);
+    { /* what the game's language profile set for this run (gs/game_profile.c): the setup, and the game it opens, choose anew */
+        static const char *const kProfile[] = {"BT3_DATA", "BT4_CONTENT_ROOT", "BT4_PTBR_ROOT", "BT3_MENU_FONT", "BT3_MENU_LANG"};
+        for (i = 0; i < sizeof(kProfile) / sizeof(kProfile[0]); i++) {
+            SDL_UnsetEnvironmentVariable(env, kProfile[i]);
+        }
+    }
     SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)args);
     SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, env);
     SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, dir);

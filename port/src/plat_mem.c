@@ -387,6 +387,7 @@ static void data_fail(const char *what, const char *path) {
 static void Port_LoadGameData(void) {
     char exe[1024], path[1200];
     const char *root = getenv("BT3_DATA") != NULL ? getenv("BT3_DATA") : "gamedata";
+    int asked;
     uint8_t *list, *elf, *src[2] = {NULL, NULL};
     size_t listSize = 0, elfSize = 0, srcSize[2] = {0, 0};
     uint64_t hash = 0xCBF29CE484222325ull, want;
@@ -432,6 +433,7 @@ static void Port_LoadGameData(void) {
             }
         }
     }
+    asked = getenv("BT3_DATA") != NULL && getenv("BT3_DATA")[0] != 0; /* (the profile sets it too) */
     { extern void Port_GameProfileInit(void); Port_GameProfileInit(); root = getenv("BT3_DATA"); }
     if (n > 4 && (strcmp(exe + n - 4, ".exe") == 0 || strcmp(exe + n - 4, ".EXE") == 0)) {
         exe[n - 4] = '\0'; /* Name.exe keeps its list in Name.dat */
@@ -456,7 +458,7 @@ static void Port_LoadGameData(void) {
     elf = read_file(path, &elfSize);
     if (elf == NULL || elfSize < 0x34 || memcmp(elf, "\177ELF", 4) != 0) {
         extern int Port_OpenSetup(void); /* gs/setup_launch.c: a release folder without the data opens its setup */
-        if (elf == NULL && gPortDataStripped == 1 && Port_OpenSetup()) {
+        if (elf == NULL && gPortDataStripped == 1 && !asked && Port_OpenSetup()) {
             exit(0);
         }
         data_fail("the game's program was not found", path);
