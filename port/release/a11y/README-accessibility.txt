@@ -51,7 +51,7 @@ If the controller does things you did not press (a button pauses, or opens the q
 
 The screen reader works with NVDA and JAWS; without them it uses Windows' own voice. It speaks through Prism (MPL-2.0; its source is at https://github.com/ethindp/prism; its licences are in licenses/prism). The language is Windows' language; for another one, write a11y_lang="en" (or the code you want) in bt3_settings.txt.
 
-Updates: this version does not update itself. New ones are at https://github.com/glaroc2/BT4-Access/releases and are downloaded by hand: extract the new zip over the old folder; your saves and settings stay. Do not install the official version over it: that one does not have this screen reader. When the official game needs a newer version to play online, online play here waits until this version is brought up to date.
+Updates: the game updates itself. When a new official version comes out, one with this screen reader follows, usually within a few hours; now and then it needs work by hand first and takes longer. The game downloads it by itself while you are in a menu, tells you, and asks before it restarts; your saves and settings stay. F1, Updates tab, "Check for updates" looks for one at once. Do not install the official version over this one: that one does not have this screen reader. If online play says it needs an update that is not there yet, wait for it: everything else works meanwhile.
 
 Online: Tenkaichi Budokai Online, in the main menu, is read too. When you type a password the reader only says how many characters it has; the on-screen keypad does say each letter you move to, so use headphones or the keyboard. Leaving a Ranked match can cost points.
 

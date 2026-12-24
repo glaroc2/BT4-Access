@@ -54,6 +54,7 @@
 #include "../../include/bt4_texture_update.h"
 #include "../port_release.h"
 #include "../update_key.h"
+#include "../update_key_access.h" /* this fork's own release key */
 
 int UpdCrypto_Check(const uint8_t sig[64], const uint8_t pub[32], const uint8_t *msg, size_t size); /* update_crypto.c */
 
@@ -66,7 +67,7 @@ int UpdCrypto_Check(const uint8_t sig[64], const uint8_t pub[32], const uint8_t 
 #include "../../third_party/miniz/miniz.c"
 
 #define GAME "BT4decomp"
-#define UPDATE_ASSET_BASE "BT4decomp"
+#define UPDATE_ASSET_BASE "BT4-Access"
 #ifdef _WIN32
 #define ASSET UPDATE_ASSET_BASE "-windows-x64.zip"
 #define GAME_EXE GAME ".exe"
@@ -611,7 +612,7 @@ static int js_asset(const char *json, const char *name, Asset *out) {
 /* ---- the folder ---- */
 static int key_set(uint8_t key[32]) { /* the public key compiled in (all zeros: none) */
     int i, any = 0;
-    if (!Upd_HexBytes(PORT_UPDATE_KEY, key, 32)) {
+    if (!Upd_HexBytes(PORT_ACCESS_UPDATE_KEY, key, 32)) {
         return 0;
     }
     for (i = 0; i < 32; i++) {

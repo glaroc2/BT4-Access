@@ -41,18 +41,37 @@ static int version_parts(const char *text, int out[4], int *revision, int *revis
     }
     return 1;
 }
+/* The accessible release's number: the official one it is built on and "-access.<n>", its own count. Without it: 0.
+   base: the official part alone. */
+static const char *access_split(const char *text,char base[64],int *number) {
+    static const char mark[]="-access.";
+    const char *at=text?strstr(text,mark):NULL,*p;int digits=0;
+    *number=0;
+    if(!at||(size_t)(at-text)>=64)return text;
+    for(p=at+sizeof(mark)-1;*p>='0'&&*p<='9'&&digits<9;p++,digits++)*number=*number*10+(*p-'0');
+    if(!digits||*p){*number=0;return text;} /* (not a number: version_parts refuses the whole) */
+    memcpy(base,text,(size_t)(at-text));base[at-text]=0;return base;
+}
 int UpdateVer_Parse(const char *text,int out[4]) {
+    char official[64];int number;text=access_split(text,official,&number);
     int revision,revision_patch;return version_parts(text,out,&revision,&revision_patch);
 }
 int UpdateVer_Compare(const char *a,const char *b) {
-    int x[4],y[4],xr,yr,xp,yp,i;
+    int x[4],y[4],xr,yr,xp,yp,i,xa,ya;char xb[64],yb[64];
+    a=access_split(a,xb,&xa);b=access_split(b,yb,&ya);
     if(!version_parts(a,x,&xr,&xp)||!version_parts(b,y,&yr,&yp))return -2;
     for(i=0;i<4;i++)if(x[i]!=y[i])return x[i]<y[i]?-1:1;
     if(xr!=yr)return xr<yr?-1:1;
-    return xp==yp?0:xp<yp?-1:1;
+    if(xp!=yp)return xp<yp?-1:1;
+    return xa==ya?0:xa<ya?-1:1;
 }
 void UpdateVer_Display(const char *text,char *out,size_t size) {
-    int base[4],revision,revision_patch;
+    int base[4],revision,revision_patch,number;char official[64];
+    if(access_split(text,official,&number)!=text) {
+        size_t n;UpdateVer_Display(official,out,size);n=strlen(out);
+        if(n<size)SDL_snprintf(out+n,size-n,", Access %d",number);
+        return;
+    }
     if(!version_parts(text,base,&revision,&revision_patch)){SDL_snprintf(out,size,"%s",text?text:"");return;}
     if(base[0]==0 && base[1]==1 && base[2]==39 && base[3]==6 && revision==1 && revision_patch>=1) {
         /* The public releases skipped internal build 8 and builds 11 through 16. */

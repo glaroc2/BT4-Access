@@ -15,6 +15,16 @@ static void check(int ok, const char *what) {
     }
 }
 
+/* the accessible release's numbers ("-access.<n>" after the official one) */
+static void access_numbers(void) {
+    check(UpdateVer_Compare("0.1.40.0-R5.4-access.1","v0.1.40.0-R5.4-access.2")==-1,"accessible: its own next");
+    check(UpdateVer_Compare("0.1.40.0-R5.4-access.9","v0.1.40.0-R5.4-access.10")==-1,"accessible: ten after nine");
+    check(UpdateVer_Compare("0.1.40.0-R5.4-access.3","v0.1.40.0-R5.5-access.1")==-1,"accessible: a newer official one");
+    check(UpdateVer_Compare("0.1.40.0-R5.4-access.3","v0.1.41.0-access.1")==-1,"accessible: a newer series");
+    check(UpdateVer_Compare("0.1.40.0-R5.4-access.1","v0.1.40.0-R5.4-access.1")==0,"accessible: current");
+    check(UpdateVer_Compare("0.1.40.0-R5.5-access.1","v0.1.40.0-R5.4-access.7")==1,"accessible: never backwards");
+    check(UpdateVer_Compare("0.1.40.0-R5.4-access.","v0.1.40.0-R5.5")==-2&&UpdateVer_Compare("dev","v0.1.40.0-R5.4-access.1")==-2,"accessible: not a number");
+}
 int main(void) {
     { char shown[80];
       check(UpdateVer_Compare("0.1.40.0-R5.1","v0.1.40.0-R5.3")==-1,"R5 1.0 direct upgrade");
@@ -129,6 +139,7 @@ int main(void) {
         check(!Upd_HexBytes("3d40", pub, 32), "hex too short");
         check(!Upd_HexBytes("3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c0", pub, 32), "hex too long");
     }
+    access_numbers();
     printf("%d of %d checks pass\n", sCount - sFailed, sCount);
     return sFailed != 0;
 }

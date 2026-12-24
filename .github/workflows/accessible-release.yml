@@ -1,0 +1,180 @@
+name: Accessible release
+
+# Follows the official releases: a new one is put under this fork's changes, built, checked, signed and published, and
+# the installed games update themselves to it. When that fails, an issue is opened and nothing is published.
+# port/tools/access_release.py has the steps.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      hold:
+        description: Leave the finished release as a draft
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: accessible-release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      actions: write
+    outputs:
+      needed: ${{ steps.plan.outputs.needed }}
+      merge: ${{ steps.plan.outputs.merge }}
+      version: ${{ steps.plan.outputs.version }}
+      title: ${{ steps.plan.outputs.title }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: accessible
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 port/tools/access_release.py plan
+      - name: Keep the schedule on (GitHub stops it after 60 quiet days)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/accessible-release.yml/enable"
+
+  build: # runs the official code: no secrets, and a token that can only read
+    needs: plan
+    if: needs.plan.outputs.needed == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: accessible
+          persist-credentials: false
+      - name: Put the official release under this fork's changes
+        if: needs.plan.outputs.merge != ''
+        env:
+          MERGE: ${{ needs.plan.outputs.merge }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 port/tools/access_release.py merge "$MERGE"
+      - name: Keep the source of this build
+        env:
+          MERGE: ${{ needs.plan.outputs.merge }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          git rev-parse HEAD > "$RUNNER_TEMP/out/commit.txt"
+          if [ -n "$MERGE" ]; then git bundle create "$RUNNER_TEMP/out/source.bundle" HEAD~1..HEAD; fi
+          python3 port/tools/access_release.py notes > "$RUNNER_TEMP/out/notes.md"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: port/release
+          tags: bt4-port-release:jammy
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build the Windows package
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          mkdir -p port/build
+          curl -fsSL -o port/build/prism-windows-x64.zip https://github.com/ethindp/prism/releases/download/v0.18.3/prism-windows-x64.zip
+          echo "13d3c9d1d524b0737cde261c6468845753e36b6c5c2637e7d26bfb8bf4d8783f  port/build/prism-windows-x64.zip" | sha256sum -c -
+          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e BT3_VERSION="$VERSION" \
+            -e BT3_PRISM=/src/port/build/prism-windows-x64.zip -v "$PWD":/src -w /src \
+            bt4-port-release:jammy sh port/release/inside.sh
+          mv port/build/BT4decomp-windows-x64.zip "$RUNNER_TEMP/out/BT4-Access-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: ${{ runner.temp }}/out
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  check:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: accessible
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+      - run: python -I port/tools/access_smoke.py package/BT4-Access-windows-x64.zip "$env:RUNNER_TEMP\fresh"
+
+  publish: # has the key: runs only this fork's own scripts, never the code just merged
+    needs: [plan, build, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: accessible
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+      - name: Sign
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.ACCESS_SIGNING_KEY }}
+        run: |
+          key=$(sed -n 's/^#define PORT_ACCESS_UPDATE_KEY "\([0-9a-f]\{64\}\)"$/\1/p' port/src/update_key_access.h)
+          test -n "$key"
+          python3 -I port/tools/update_key.py sign --any-key package/BT4-Access-windows-x64.zip
+          python3 -I port/tools/update_key.py verify package/BT4-Access-windows-x64.zip --public "$key"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          HOLD: ${{ inputs.hold }}
+        run: |
+          set -euo pipefail
+          commit=$(cat package/commit.txt)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          if [ "$commit" != "$(git rev-parse HEAD)" ]; then
+            git fetch -q package/source.bundle HEAD
+            test "$(git rev-parse FETCH_HEAD)" = "$commit"
+            git diff --quiet HEAD "$commit" -- .github
+            git push origin "$commit:refs/heads/accessible"
+          fi
+          gh release create "$VERSION" package/BT4-Access-windows-x64.zip package/BT4-Access-windows-x64.zip.sig \
+            --draft --target "$commit" --title "BT4 Access ${VERSION#v}" --notes-file package/notes.md
+          if [ "$HOLD" != true ]; then gh release edit "$VERSION" --draft=false --latest; fi
+
+  report:
+    needs: [plan, build, check, publish]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ needs.plan.outputs.title || 'The check for a new official release failed' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --limit 100 --json title --jq '.[].title')
+          if grep -qxF "$TITLE" <<< "$open"; then exit 0; fi
+          gh issue create -R "$GITHUB_REPOSITORY" --title "$TITLE" --body "Nothing was published. What went wrong: $RUN
+
+          Close this issue once it is fixed: the release is then tried again within the hour."

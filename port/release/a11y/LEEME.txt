@@ -51,7 +51,7 @@ Si el control hace cosas que no apretaste (un botón pausa, o abre la pregunta p
 
 El lector de pantalla funciona con NVDA y con JAWS; sin ellos usa la voz de Windows. Habla gracias a Prism (licencia MPL-2.0; su código está en https://github.com/ethindp/prism; sus licencias, en licenses/prism). El idioma es el de Windows; para elegir otro, escribe a11y_lang="es" (o el código que quieras) en bt3_settings.txt.
 
-Actualizaciones: esta versión no se actualiza sola. Las nuevas están en https://github.com/glaroc2/BT4-Access/releases y se descargan a mano: extrae el zip nuevo sobre la carpeta anterior; tus partidas y ajustes se conservan. No instales encima la versión oficial: no tiene este lector de pantalla. Cuando el juego oficial pida una versión más nueva para jugar en línea, aquí habrá que esperar a que esta se ponga al día.
+Actualizaciones: el juego se actualiza solo. Cuando sale una versión oficial nueva, le sigue una con este lector de pantalla, normalmente en unas horas; alguna vez necesita trabajo a mano y tarda más. El juego la descarga solo mientras estás en un menú, te avisa y pregunta antes de reiniciarse; tus partidas y ajustes se conservan. F1, pestaña de actualizaciones, busca una en el momento. No instales encima la versión oficial: no tiene este lector de pantalla. Si el juego en línea pide una actualización que todavía no está, espera a que salga: lo demás funciona mientras tanto.
 
 En línea: Tenkaichi Budokai Online, en el menú principal, también se lee. Al escribir una contraseña, el lector solo dice cuántos caracteres tiene; el teclado en pantalla sí dice cada letra por la que pasas, así que usa auriculares o el teclado. Dejar un combate clasificatorio puede costar puntos.
 

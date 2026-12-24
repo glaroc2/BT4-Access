@@ -138,7 +138,6 @@ void Port_GameProfileInit(void){
     music_prepare();
 }
 int Port_GameProfileEnglish(void){return sEnglish;}
-const char *Port_GameProfileRoot(void){return sRoots[sEnglish];}
 static int anime_path(int partition,int file,char *path,int size,int selector){
     const char *root=sRoots[0];
     unsigned char mark[2];
@@ -217,3 +216,4 @@ int Port_GameProfileChoose(int english){
     Port_SettingTextSave("game_language",previous);Port_SettingsWrite();
     SDL_snprintf(sError,sizeof(sError),"Could not restart the game. Please close it and try again.");return 0;
 }
+const char *Port_GameProfileRoot(void){return sRoots[sEnglish];}
