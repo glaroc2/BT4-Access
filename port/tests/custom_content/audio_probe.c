@@ -7,7 +7,7 @@ const char *Port_GetEnv(const char *name){return SDL_getenv(name);}
 int GsGpu_Enabled(void){return 0;}
 int Port_NetActive(void){return 0;}int Port_NetSession(void){return 0;}int Port_TagNetwork(void){return 0;}int Port_NetVoiceAlt(void){return 0;}int Port_PlayJapanese(void){return 0;}
 float PortA11y_StreamGain(const void *p){(void)p;return 1;}
-void PortA11y_StreamStart(const char *p){(void)p;}
+int PortA11y_StreamStart(const char *p){(void)p;return 0;}void PortA11y_StreamVoice(int silent){(void)silent;}
 int Port_FilePath(int a,int b,const char *c,char *d,int n){(void)a;(void)b;(void)c;(void)d;(void)n;assert(0);return 0;}
 int Port_Setting(const char *name,int def){(void)name;return def;}
 int PortSongs_IsFile(const char *p){(void)p;return 0;}
